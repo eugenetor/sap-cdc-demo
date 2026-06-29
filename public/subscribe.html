@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Subscribe - CDC Demo</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    .sub-hero {
+      background: linear-gradient(135deg, var(--color-primary), var(--color-accent));
+      color: #fff;
+      text-align: center;
+      padding: 3rem 1.5rem 5rem;
+    }
+    .sub-hero h1 { font-size: clamp(1.75rem,4vw,2.5rem); font-weight: 900; margin-bottom: .75rem; }
+    .sub-hero p  { color: rgba(255,255,255,.8); max-width: 500px; margin: 0 auto; font-size: .95rem; line-height: 1.6; }
+    .sub-body { max-width: 860px; margin: 0 auto; padding: 0 1.5rem 3rem; }
+
+    /* Form card overlaps hero - overflow MUST be visible so CDC is never clipped */
+    .sub-form-card {
+      background: var(--color-surface);
+      border: 1px solid var(--color-border);
+      box-shadow: var(--shadow-lg);
+      border-radius: var(--radius-lg);
+      margin-top: -3rem;
+      margin-bottom: 2.5rem;
+      overflow: visible;
+    }
+    .sub-form-card-header {
+      background: var(--color-secondary);
+      color: #fff;
+      padding: 1.25rem 2rem;
+      border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+      text-align: center;
+    }
+    .sub-form-card-header h2 { font-size: 1.1rem; font-weight: 800; margin-bottom: .2rem; }
+    .sub-form-card-header p  { font-size: .82rem; color: rgba(255,255,255,.85); margin: 0; }
+
+    /* OTP hint bar - hidden until CDC shows the OTP screen */
+    #otp-hint {
+      display: none;
+      align-items: flex-start;
+      gap: .75rem;
+      padding: .9rem 2rem;
+      background: #eff6ff;
+      border-top: 1px solid #bfdbfe;
+      border-bottom: 1px solid #bfdbfe;
+      font-size: .85rem;
+      color: #1e40af;
+    }
+
+    /*
+      CDC CONTAINER RULES - do not add padding, max-width, or overflow:hidden here
+      or on any ancestor. CDC measures container width to lay out its internal form.
+      Any horizontal constraint clips the right side of the screen.
+    */
+    #cdc-guest-container {
+      width: 100%;
+      min-height: 280px;
+      overflow: visible;
+    }
+
+    #form-loading { padding: 3rem 2rem; text-align: center; }
+
+    #subscribe-success { display: none; text-align: center; padding: 3rem 2rem; }
+    #subscribe-success .si { font-size: 3.5rem; margin-bottom: 1rem; }
+    #subscribe-success h3  { font-size: 1.25rem; font-weight: 800; margin-bottom: .5rem; }
+    #subscribe-success p   { color: var(--color-text-muted); font-size: .9rem; margin-bottom: 1rem; }
+    .preflink-badge {
+      display: none; justify-content: center; align-items: center; gap: .5rem;
+      background: #d1fae5; color: #065f46; border: 1px solid #6ee7b7;
+      border-radius: 999px; padding: .4rem 1.1rem;
+      font-size: .82rem; font-weight: 700; margin: 0 auto .75rem;
+    }
+    .expect-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(180px,1fr)); gap: 1rem; }
+    .expect-card { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg); padding: 1.25rem; }
+    .expect-card .ei { font-size: 1.5rem; margin-bottom: .5rem; }
+    .expect-card h4  { font-size: .9rem; font-weight: 700; margin-bottom: .3rem; }
+    .expect-card p   { font-size: .82rem; color: var(--color-text-muted); margin: 0; }
+  </style>
+</head>
+<body>
+
+<nav class="navbar">
+  <div class="navbar-inner">
+    <a href="/" class="navbar-brand" data-brand="logo">BRAND</a>
+    <div class="navbar-links" id="brand-nav-links"></div>
+    <div id="nav-auth-buttons"><div class="spinner"></div></div>
+  </div>
+</nav>
+
+<div class="sub-hero">
+  <div class="hero-badge" style="margin-bottom:.75rem;">&#128236; Newsletter Subscription</div>
+  <h1>Stay in the loop</h1>
+  <p>Get products, offers and news delivered to your inbox or phone.<br>
+     No account needed &mdash; subscribe with just your name and email or phone number.</p>
+</div>
+
+<div class="sub-body">
+
+  <div data-auth="logged-in" class="alert alert-info" style="display:none;margin-bottom:1rem;">
+    <span class="alert-icon">&#8505;&#65039;</span>
+    <div>You are signed in. Manage communication preferences in
+      <a href="/consent">Privacy &amp; Preferences</a>.
+    </div>
+  </div>
+
+  <!-- Success panel — outside data-auth so it stays visible after OTP creates a session -->
+  <div id="subscribe-success">
+    <div style="background:var(--color-surface);border:1px solid var(--color-border);box-shadow:var(--shadow-lg);border-radius:var(--radius-lg);margin-bottom:2.5rem;padding:3rem 2rem;text-align:center;">
+      <div class="si">&#127881;</div>
+      <h3>You&apos;re subscribed!</h3>
+      <p id="success-msg">Thank you for subscribing.</p>
+      <div class="preflink-badge" id="preflink-badge">&#9993;&#65039; Welcome email sent &mdash; check your inbox</div>
+
+      <div style="margin:1.25rem 0 1.5rem;padding:1rem 1.25rem;border:2px solid var(--color-border);border-radius:.75rem;text-align:left;background:var(--color-bg);">
+        <p style="font-size:.82rem;color:var(--color-text-muted);margin:0;line-height:1.6;">
+          &#128274; Submitting creates a guest account in SAP Customer Data Cloud.
+          We store your name and contact to send the newsletter.
+          You can manage or delete your data at any time via the link in the welcome email.
+        </p>
+      </div>
+
+      <a href="/" class="btn btn-primary">Back to homepage</a>
+      &nbsp;&nbsp;
+      <button class="btn btn-ghost btn-sm" onclick="resetSubscribeForm()"
+              style="color:var(--color-text-muted);">Subscribe another address</button>
+    </div>
+  </div>
+
+  <div data-auth="logged-out">
+    <div class="sub-form-card">
+      <div id="pre-success">
+        <div class="sub-form-card-header">
+          <h2>Subscribe to our newsletter</h2>
+          <p>Enter your name and your email or phone number below</p>
+        </div>
+      </div>
+
+      <!--
+        OTP HINT: shown when CDC transitions to the verification code screen.
+        The container below stays visible throughout - CDC renders both the
+        initial form AND the OTP screen into the same div sequentially.
+      -->
+      <div id="otp-hint">
+        <span style="font-size:1.2rem;flex-shrink:0;">&#128242;</span>
+        <span id="otp-hint-text">A verification code has been sent. Enter it below to confirm your subscription.</span>
+      </div>
+
+      <div id="form-loading">
+        <div class="spinner" style="margin:0 auto 1rem;"></div>
+        <p class="text-muted" style="font-size:.85rem;">Loading form&hellip;</p>
+      </div>
+
+      <div id="cdc-guest-container"></div>
+    </div>
+
+    <div id="below-form">
+      <p style="text-align:center;font-size:.78rem;color:var(--color-text-muted);margin-bottom:2rem;">
+        &#128274; Submitting creates a guest account in SAP Customer Data Cloud.
+        We store your name and contact to send the newsletter.
+        You can manage or delete your data at any time via the link in the welcome email.
+      </p>
+
+      <h2 class="section-title">What to expect</h2>
+      <div class="expect-grid">
+        <div class="expect-card">
+          <div class="ei">&#128240;</div>
+          <h4>Weekly digest</h4>
+          <p>New arrivals, curated picks, and brand stories &mdash; once a week, never spam.</p>
+        </div>
+        <div class="expect-card">
+          <div class="ei">&#128231;</div>
+          <h4>Email or SMS</h4>
+          <p>Subscribe with email &rarr; email channel. Subscribe with phone &rarr; SMS channel. CDC routes automatically.</p>
+        </div>
+        <div class="expect-card">
+          <div class="ei">&#128274;</div>
+          <h4>Your data, your control</h4>
+          <p>After subscribing you receive a personal preferences link to manage or remove your data at any time.</p>
+        </div>
+        <div class="expect-card">
+          <div class="ei">&#11014;&#65039;</div>
+          <h4>Upgrade anytime</h4>
+          <p>Click the registration link in your welcome email to turn your guest account into a full account. Same UID, all preferences preserved.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  <div class="footer-inner">
+    <span data-brand="name">Brand</span>
+    <span>Powered by <strong>SAP Customer Data Cloud</strong></span>
+    <div style="display:flex;gap:1.5rem;"><a href="/">Home</a><a href="#privacy">Privacy</a></div>
+  </div>
+</footer>
+
+<script src="/js/app.js"></script>
+<script>
+/**
+ * Subscribe page - OTP state machine
+ *
+ * HOW COMPLETION IS DETECTED (after previous approaches failed):
+ *
+ * onHide: does not fire in containerID/embedded mode. Ruled out.
+ * onLogin: CDC may not fire onLogin for lite accounts created via Guest Interaction. Unreliable.
+ * Screen name matching: CDC screen IDs vary by site config. Unreliable.
+ *
+ * CORRECT APPROACH - submission counting:
+ *   onAfterSubmit fires exactly once per screen that the user submits.
+ *   The Guest Interaction flow has at most 2 screens:
+ *     Screen 1: email/phone + name + consent  (always present)
+ *     Screen 2: OTP entry                     (present only if OTP is configured)
+ *
+ *   After Screen 1 submits (submitCount becomes 1):
+ *     - Capture identifier and any UID
+ *     - Start a 700ms timer
+ *     - If onAfterScreenLoad fires before the timer: a new screen appeared = OTP required
+ *       Cancel the timer, show OTP hint, set waitingForOtp = true
+ *     - If the timer fires without a new screen: no OTP required, complete immediately
+ *
+ *   After Screen 2 submits (submitCount becomes 2, waitingForOtp is true):
+ *     - OTP was verified successfully -> complete the flow
+ */
+
+var submitCount      = 0;
+var capturedEmail    = '';
+var waitingForOtp    = false;
+var noOtpTimer       = null;
+var flowDone         = false;
+var welcomeEmailSent = false;
+
+window.onCdcAuthChange = function(isLoggedIn) {
+  if (!isLoggedIn) launchForm();
+};
+
+function launchForm() {
+  if (!window.gigya) { setTimeout(launchForm, 200); return; }
+  document.getElementById('form-loading').style.display = 'none';
+
+  cdcShowGuestInteraction('cdc-guest-container', {
+
+    onAfterScreenLoad: function(event) {
+      var screen = event.currentScreen || '';
+      console.log('[subscribe] onAfterScreenLoad:', screen);
+
+      if (submitCount === 1) {
+        clearTimeout(noOtpTimer);
+        waitingForOtp = true;
+        var isPhone = isPhoneId(capturedEmail);
+        document.getElementById('otp-hint-text').textContent = isPhone
+          ? 'A verification code was sent to your phone via SMS. Please enter it below to confirm your subscription.'
+          : 'A verification code was sent to your email address. Please enter it below to confirm your subscription.';
+        document.getElementById('otp-hint').style.display = 'flex';
+        console.log('[subscribe] OTP screen detected, waiting for OTP submission');
+      }
+    },
+
+    onAfterSubmit: function(event) {
+      submitCount++;
+      console.log('[subscribe] onAfterSubmit #' + submitCount, event);
+
+      // Capture email from the first screen — it's in event.profile
+      if (!capturedEmail) {
+        capturedEmail =
+          (event.profile && event.profile.email) ||
+          (event.profile && event.profile.phoneNumber) || '';
+        if (capturedEmail) console.log('[subscribe] email captured:', capturedEmail);
+      }
+
+      if (submitCount === 1) {
+        noOtpTimer = setTimeout(function() {
+          if (!waitingForOtp && !flowDone) {
+            console.log('[subscribe] No OTP screen — completing flow');
+            completeFlow();
+          }
+        }, 3000);
+      } else if (submitCount >= 2 && waitingForOtp) {
+        console.log('[subscribe] OTP submitted - flow complete');
+        completeFlow();
+      }
+    },
+
+    onError: function(event) {
+      console.error('[subscribe] CDC error:', event);
+      if (event.errorCode && event.errorCode !== 400006) {
+        showToast('Subscription error: ' + (event.errorMessage || event.errorCode), 'error');
+      }
+    },
+
+    onHide: function(event) {
+      console.log('[subscribe] onHide - isFlowFinalized:', event.isFlowFinalized, 'email:', capturedEmail);
+      if (!event.isFlowFinalized) return;
+
+      // Update UI now that the screen-set has fully finished
+      var isPhone = isPhoneId(capturedEmail);
+      document.getElementById('cdc-guest-container').style.display = 'none';
+      document.getElementById('otp-hint').style.display = 'none';
+      document.getElementById('success-msg').textContent = isPhone
+        ? "You're subscribed via SMS. You'll receive our newsletter on your phone."
+        : "You're subscribed via email. Check your inbox for a confirmation email.";
+      document.getElementById('subscribe-success').style.display = 'block';
+      // Compensate for hidden hero — add top padding so content clears the navbar
+      var subBody = document.querySelector('.sub-body');
+      if (subBody) subBody.style.paddingTop = '2.5rem';
+      // Hide everything that shouldn't show alongside the success panel
+      var hero = document.querySelector('.sub-hero');
+      if (hero) hero.style.display = 'none';
+      var preSuccess = document.getElementById('pre-success');
+      if (preSuccess) preSuccess.style.display = 'none';
+      var belowForm = document.getElementById('below-form');
+      if (belowForm) belowForm.style.display = 'none';
+
+      // Send welcome email for email subscribers
+      // Small delay to allow CDC to fully persist the lite account before lookup
+      if (!capturedEmail || isPhone || welcomeEmailSent) return;
+      welcomeEmailSent = true;
+      setTimeout(function() {
+        sendWelcomeEmail(capturedEmail).then(function(result) {
+          if (result?.ok) {
+            console.log('[subscribe] welcome email sent successfully');
+            const badge = document.getElementById('preflink-badge');
+            if (badge) badge.style.display = 'flex';
+          } else {
+            console.warn('[subscribe] prefCenter.sendEmail failed:', result);
+          }
+        });
+      }, 2000);
+    }
+  });
+}
+
+function completeFlow() {
+  if (flowDone) return;
+  flowDone = true;
+  clearTimeout(noOtpTimer);
+  console.log('[subscribe] completeFlow - waiting for onHide');
+  // Do NOT touch the DOM here — hiding the container while CDC is still
+  // processing the OTP response prevents onHide from firing.
+}
+
+function resetSubscribeForm() {
+  submitCount = 0; capturedEmail = '';
+  waitingForOtp = false; flowDone = false; welcomeEmailSent = false;
+  clearTimeout(noOtpTimer);
+  document.getElementById('subscribe-success').style.display = 'none';
+  document.getElementById('preflink-badge').style.display    = 'none';
+  document.getElementById('otp-hint').style.display          = 'none';
+  document.getElementById('cdc-guest-container').style.display = '';
+  var hero = document.querySelector('.sub-hero');
+  if (hero) hero.style.display = '';
+  var subBody = document.querySelector('.sub-body');
+  if (subBody) subBody.style.paddingTop = '';
+  var preSuccess = document.getElementById('pre-success');
+  if (preSuccess) preSuccess.style.display = '';
+  var belowForm = document.getElementById('below-form');
+  if (belowForm) belowForm.style.display = '';
+  // Log out the lite session so the form resets cleanly
+  if (window.gigya) {
+    gigya.accounts.logout({ callback: function() {} });
+  } else {
+    launchForm();
+  }
+}
+
+function isPhoneId(id) {
+  if (!id) return false;
+  var clean = id.replace(/[\s\-()+]/g, '');
+  return id.charAt(0) === '+' || (/^\d+$/.test(clean) && clean.length >= 7);
+}
+</script>
+</body>
+</html>

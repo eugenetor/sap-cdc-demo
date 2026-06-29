@@ -1,0 +1,108 @@
+{
+  "_comment": "SAP CDC Demo — copy this file to config.json and fill in your credentials",
+
+  "apiKey":     "YOUR_API_KEY",
+  "userKey":    "YOUR_USER_KEY",
+  "userSecret": "YOUR_USER_SECRET",
+  "datacenter": "us1",
+
+
+  "brand": {
+    "name":           "Acme Store",
+    "tagline":        "The world's finest products, delivered to your door.",
+    "description":    "We've been bringing you quality goods since 1998.",
+    "logoText":       "ACME",
+    "logoUrl":        null,
+    "primaryColor":   "#1a1a2e",
+    "secondaryColor": "#e94560",
+    "accentColor":    "#0f3460",
+    "textOnPrimary":  "#ffffff",
+    "fontFamily":     "'Segoe UI', system-ui, sans-serif",
+    "headerLinks": [
+      { "label": "Shop",    "url": "#" },
+      { "label": "About",   "url": "#" },
+      { "label": "Blog",    "url": "#" },
+      { "label": "Contact", "url": "#" }
+    ],
+    "heroTitle":    "Welcome to Acme Store",
+    "heroSubtitle": "Discover thousands of products. Create a free account to start shopping.",
+    "features": [
+      { "icon": "🚀", "title": "Fast Delivery",   "text": "Free next-day delivery on all orders over $50." },
+      { "icon": "🔒", "title": "Secure Checkout", "text": "Industry-leading encryption keeps your data safe." },
+      { "icon": "🎁", "title": "Member Rewards",  "text": "Earn points on every purchase. Redeem for discounts." },
+      { "icon": "↩️", "title": "Easy Returns",    "text": "30-day hassle-free returns, no questions asked." }
+    ]
+  },
+
+  "_screensets_note": "One Account site: use Default-IdentifierFirst instead of Default-RegistrationLogin",
+  "screenSets": {
+    "identifierFirst": "Default-IdentifierFirst",
+    "communications":  "Default-Communications"
+  },
+
+  "_newsletter_note": "Communication topic created in CDC Console. Topic ID: newsletter. Two channels: email and sms.",
+  "newsletter": {
+    "topicId":      "newsletter",
+    "emailChannel": "email",
+    "smsChannel":   "sms"
+  },
+
+  "communicationTopics": [
+    {
+      "key":     "email",
+      "topic":   "newsletter",
+      "channel": "Email",
+      "label":   "Email Newsletter",
+      "description": "Weekly digest of new products, offers, and brand stories delivered to your inbox."
+    },
+    {
+      "key":     "SMS",
+      "topic":   "newsletter",
+      "channel": "SMS",
+      "label":   "SMS Notifications",
+      "description": "Flash sale alerts and order updates delivered via SMS."
+    }
+  ],
+
+  "consentStatements": [
+    {
+      "id":          "terms.of.service",
+      "label":       "Terms of Service",
+      "description": "I agree to the Terms of Service and understand my rights and obligations.",
+      "required":    true,
+      "version":     "1.0",
+      "url":         "#terms"
+    },
+    {
+      "id":          "privacy.policy",
+      "label":       "Privacy Policy",
+      "description": "I have read and agree to the Privacy Policy regarding how my data is processed.",
+      "required":    true,
+      "version":     "2.0",
+      "url":         "#privacy"
+    },
+    {
+      "id":          "marketing.email",
+      "label":       "Marketing Communications",
+      "description": "I consent to receive personalized marketing emails, offers, and newsletters.",
+      "required":    false,
+      "version":     "1.0",
+      "url":         null
+    },
+    {
+      "id":          "third.party.sharing",
+      "label":       "Third-Party Data Sharing",
+      "description": "I consent to sharing my data with trusted partners for service improvement.",
+      "required":    false,
+      "version":     "1.0",
+      "url":         "#partners"
+    }
+  ],
+
+  "preferences": [
+    { "key": "communication.push",             "label": "Browser Push Notifications",  "description": "Instant alerts for price drops and restocked items.",                       "category": "Personalization" },
+    { "key": "personalization.recommendations","label": "Personalized Recommendations","description": "Let us tailor product suggestions based on your browsing history.",          "category": "Personalization" },
+    { "key": "personalization.ads",            "label": "Targeted Advertising",        "description": "See relevant ads from us and partners based on your interests.",            "category": "Personalization" },
+    { "key": "analytics.usage",                "label": "Usage Analytics",             "description": "Help improve our platform by sharing anonymous usage data.",                "category": "Analytics" }
+  ]
+}

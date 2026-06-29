@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Privacy & Preferences – CDC Demo</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════ NAVBAR ══════════════════════════ -->
+<nav class="navbar">
+  <div class="navbar-inner">
+    <a href="/" class="navbar-brand" data-brand="logo">BRAND</a>
+    <div class="navbar-links" id="brand-nav-links"></div>
+    <div id="nav-auth-buttons"><div class="spinner"></div></div>
+  </div>
+</nav>
+
+<!-- ═══════════════════════════════════════ MAIN ════════════════════════════ -->
+<div class="page-wrapper">
+
+  <!-- Not logged in -->
+  <div id="not-logged-in" style="display:none; text-align:center; padding: 4rem 1rem;">
+    <div style="font-size:4rem; margin-bottom:1rem;">🛡️</div>
+    <h2 style="margin-bottom:.5rem;">Sign in to manage your privacy settings</h2>
+    <p style="color:var(--color-text-muted); margin-bottom:1.5rem;">Your consent and preference choices are tied to your account.</p>
+    <button class="btn btn-primary btn-lg" onclick="cdcShowLogin()">Sign In</button>
+  </div>
+
+  <!-- Consent content -->
+  <div id="consent-content" style="display:none;">
+    <h1 class="page-title">Privacy &amp; Preferences</h1>
+    <p class="page-subtitle">Manage your consent and communication preferences below. Changes take effect immediately.</p>
+
+    <div class="sidebar-layout">
+      <!-- Sidebar nav -->
+      <aside class="sidebar card" style="padding:1rem;">
+        <nav>
+          <button class="sidebar-link active" onclick="switchPanel('consents', this)">
+            <span class="icon">📋</span> Consents
+          </button>
+          <button class="sidebar-link" onclick="switchPanel('preferences', this)">
+            <span class="icon">🔔</span> Preferences
+          </button>
+          <button class="sidebar-link" onclick="switchPanel('history', this)">
+            <span class="icon">🕑</span> History
+          </button>
+          <button class="sidebar-link" onclick="switchPanel('api-demo', this)">
+            <span class="icon">⚙️</span> API Explorer
+          </button>
+          <hr style="margin:.5rem 0; border-color:var(--color-border);">
+          <a href="/account" class="sidebar-link"><span class="icon">👤</span> My Account</a>
+          <button class="sidebar-link" style="color:var(--color-error);" onclick="cdcLogout()">
+            <span class="icon">🚪</span> Sign Out
+          </button>
+        </nav>
+      </aside>
+
+      <div>
+
+        <!-- ── Consents Panel ── -->
+        <div id="panel-consents" class="section-panel active">
+          <div class="card mb-3">
+            <div class="card-header">
+              <h2>Consent Statements</h2>
+              <span class="text-muted" style="font-size:.8rem;">stored in CDC Consent Vault</span>
+            </div>
+            <div class="card-body">
+              <details class="impl-note mb-3">
+                <summary>How it works — CDC Consent Vault</summary>
+                <div class="impl-note-body">
+                  Consents are stored in the SAP CDC <strong>Consent Vault</strong>. Each grant or revocation is logged with a timestamp and version.
+                  Required consents cannot be revoked while your account is active.
+                  Updated via <code>gigya.accounts.setAccountInfo({ consents: {...} })</code> — the consent object keys match the statement IDs configured in CDC Console.
+                </div>
+              </details>
+              <div id="consents-list">
+                <div class="loading-overlay"><div class="spinner"></div></div>
+              </div>
+              <div id="consents-actions" style="margin-top:1.5rem; display:none; justify-content:flex-end; gap:.75rem;">
+                <button class="btn btn-ghost" onclick="loadConsents()">⟳ Reset</button>
+                <button class="btn btn-primary" onclick="saveConsents()">Save Consents</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Consent Statements from REST -->
+          <div class="card">
+            <div class="card-header">
+              <h2>Available Consent Statements (from CDC)</h2>
+              <button class="btn btn-ghost btn-sm" onclick="loadConsentStatements()">⟳ Refresh</button>
+            </div>
+            <div class="card-body">
+              <p style="font-size:.875rem; color:var(--color-text-muted); margin-bottom:1rem;">
+                Fetches consent statement definitions from SAP CDC via <code>accounts.getConsentsStatements</code> (REST) — the official CDC endpoint for reading consent statement definitions.
+              </p>
+              <div id="consent-statements-list">
+                <div class="loading-overlay"><div class="spinner"></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── Communications Panel ── -->
+        <!-- ── Preferences Panel ── -->
+        <div id="panel-preferences" class="section-panel">
+
+          <!-- Communication Preferences (CDC Communication Topics) -->
+          <div class="card mb-3">
+            <div class="card-header">
+              <h2>Communication Preferences</h2>
+              <span class="text-muted" style="font-size:.8rem;">stored in <code>communications</code> object</span>
+            </div>
+            <div class="card-body">
+              <details class="impl-note mb-3">
+                <summary>How it works — CDC Communication Topics</summary>
+                <div class="impl-note-body">
+                  These are <strong>CDC Communication Topics</strong> — a dedicated feature for managing
+                  marketing channel opt-ins. They are stored in the <code>communications</code> object,
+                  separate from the account's <code>data</code> or <code>preferences</code>.
+                  Each entry represents a topic (e.g. <em>newsletter</em>) and channel (e.g. <em>email</em>, <em>SMS</em>) combination.
+                  Read server-side via <code>accounts.communications.getUserCommunications</code>,
+                  written server-side via <code>accounts.setAccountInfo({ communications: { ... } })</code>.
+                  Topic-channel combinations must be pre-configured in CDC Console under Communication → Topics.
+                </div>
+              </details>
+              <div id="comms-list">
+                <div class="loading-overlay"><div class="spinner"></div></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Personalization & Analytics (stored in data object) -->
+          <div class="card">
+            <div class="card-header">
+              <h2>Personalization &amp; Analytics</h2>
+              <span class="text-muted" style="font-size:.8rem;">stored in <code>data</code> object</span>
+            </div>
+            <div class="card-body">
+              <details class="impl-note mb-3">
+                <summary>How it works — Custom data object fields</summary>
+                <div class="impl-note-body">
+                  These are <strong>custom data fields</strong> stored in the free-form <code>data</code> object
+                  of the CDC account profile. Unlike Communication Topics or Consent Statements, they have no
+                  built-in CDC semantics — their meaning is defined by your application.
+                  They are read and written via <code>accounts.getAccountInfo</code> /
+                  <code>accounts.setAccountInfo</code> using the <code>data</code> parameter.
+                </div>
+              </details>
+              <div id="preferences-list">
+                <div class="loading-overlay"><div class="spinner"></div></div>
+              </div>
+            </div>
+          </div>
+
+          <div style="margin-top:1.5rem;display:flex;justify-content:flex-end;gap:.75rem;">
+            <button class="btn btn-ghost" onclick="loadPreferences(); loadCommunications();">⟳ Reset</button>
+            <button class="btn btn-primary" onclick="saveAllPreferences()">Save Preferences</button>
+          </div>
+
+        </div>
+
+        <!-- ── History Panel ── -->
+        <div id="panel-history" class="section-panel">
+          <div class="card">
+            <div class="card-header">
+              <h2>Consent &amp; Activity History</h2>
+              <button class="btn btn-ghost btn-sm" onclick="loadHistory()">⟳ Refresh</button>
+            </div>
+            <div class="card-body">
+              <details class="impl-note mb-3">
+                <summary>How it works — audit.search on auditLogEvent</summary>
+                <div class="impl-note-body">
+                  Full event history from the SAP CDC <strong>Consent Vault</strong> via <code>audit.search</code> querying the <code>auditLogEvent</code> table.
+                  Shows every consent grant/withdrawal (<code>ConsentChanged</code>) and communication topic opt-in/out (<code>CommunicationChanged</code>) with exact timestamps and document versions. This is a server-side REST call proxied through <code>/api/cdc/audit/search</code>.
+                </div>
+              </details>
+              <div id="history-list">
+                <div class="loading-overlay"><div class="spinner"></div></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- GDPR Rights -->
+          <div class="card mt-4">
+            <div class="card-header"><h2>Your GDPR Rights</h2></div>
+            <div class="card-body">
+              <div class="grid-2 gap-2">
+                <button class="btn btn-outline" style="border-color:var(--color-border); color:var(--color-text);" onclick="requestDataExport()">
+                  📤 Export My Data
+                </button>
+                <button class="btn btn-outline" style="border-color:var(--color-border); color:var(--color-text);" onclick="requestDataDeletion()">
+                  🗑️ Request Deletion
+                </button>
+                <button class="btn btn-outline" style="border-color:var(--color-border); color:var(--color-text);" onclick="requestDataCorrection()">
+                  ✏️ Correct My Data
+                </button>
+                <button class="btn btn-outline" style="border-color:var(--color-border); color:var(--color-text);" onclick="withdrawAllConsents()">
+                  🚫 Withdraw All Consents
+                </button>
+              </div>
+              <p class="text-muted mt-2" style="font-size:.78rem;">These actions are logged in the CDC Consent Vault. Data export/deletion may take up to 72 hours.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── API Demo Panel ── -->
+        <div id="panel-api-demo" class="section-panel">
+          <div class="card">
+            <div class="card-header"><h2>CDC API Explorer</h2></div>
+            <div class="card-body">
+              <p style="font-size:.875rem; color:var(--color-text-muted); margin-bottom:1.5rem;">
+                Test CDC REST API calls directly. The request is proxied through our Node.js server which adds the API secret.
+              </p>
+
+              <div class="form-group">
+                <label class="form-label">Method</label>
+                <select id="api-method" class="form-control" onchange="updateApiPayload()">
+                  <option value="accounts/getAccountInfo">accounts.getAccountInfo</option>
+                  <option value="accounts/getConsentsStatements">accounts.getConsentsStatements</option>
+                  <option value="accounts/getConsentsStatements">accounts.getConsentsStatements</option>
+                  <option value="accounts/getPolicies">accounts.getPolicies</option>
+                  <option value="accounts/setAccountInfo">accounts.setAccountInfo</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Request Body (JSON)</label>
+                <textarea id="api-payload" class="form-control" rows="6" style="font-family:monospace; font-size:.8rem;"></textarea>
+                <p class="form-hint">apiKey and secret are added automatically by the proxy server.</p>
+              </div>
+              <div style="display:flex; gap:.75rem; margin-bottom:1rem;">
+                <button class="btn btn-primary" onclick="executeApiCall()">▶ Execute</button>
+                <button class="btn btn-ghost" onclick="clearApiResult()">✕ Clear</button>
+              </div>
+              <div id="api-result" style="display:none;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:.5rem;">
+                  <span style="font-size:.8rem; font-weight:600; color:var(--color-text-muted);">RESPONSE</span>
+                  <span id="api-status-badge"></span>
+                </div>
+                <pre id="api-result-pre" style="background:#1e2533; color:#a9b7c6; padding:1rem; border-radius:var(--radius); font-size:.75rem; overflow:auto; max-height:400px;"></pre>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div><!-- /panels -->
+    </div><!-- /sidebar-layout -->
+  </div><!-- /consent-content -->
+</div><!-- /page-wrapper -->
+
+<footer>
+  <div class="footer-inner">
+    <span data-brand="name">Brand</span>
+    <span>SAP Customer Data Cloud Demo</span>
+    <a href="/">← Home</a>
+  </div>
+</footer>
+
+<script src="/js/app.js"></script>
+<script>
+/* ─── Auth handling ───────────────────────────────────────── */
+window.onCdcAuthChange = function(isLoggedIn, userInfo) {
+  document.getElementById('not-logged-in').style.display    = isLoggedIn ? 'none'  : 'block';
+  document.getElementById('consent-content').style.display  = isLoggedIn ? 'block' : 'none';
+  if (isLoggedIn) {
+    setTimeout(() => {
+      loadConsents();
+      loadCommunications();      // also fetches statement definitions from CDC
+      loadPreferences();
+      loadHistory();
+      loadConsentStatements();
+    }, 100);
+  }
+};
+
+/* ═══════════════════════════════════════════════════════════
+   CONSENTS
+   Source of truth: accounts.getConsentsStatements (CDC REST)
+   NOT config.json — so IDs always match what CDC actually knows.
+═══════════════════════════════════════════════════════════ */
+
+// cdcStmtDefs: array of statement objects fetched from CDC
+// { id, docVersion, isMandatory, langs: { en: { docDate, purpose } } }
+let cdcStmtDefs = [];
+const consentState = {};
+
+async function loadConsents() {
+  const el = document.getElementById('consents-list');
+  el.innerHTML = '<div class="loading-overlay"><div class="spinner"></div></div>';
+
+  // Step 1: fetch statement definitions from CDC to get real IDs & versions
+  const stmtRes = await cdcRestCall('accounts', 'getConsentsStatements', {});
+  console.log('[CDC] getConsentsStatements response:', JSON.stringify(stmtRes, null, 2));
+
+  if (stmtRes.errorCode !== 0) {
+    el.innerHTML = `<div class="alert alert-warning"><span class="alert-icon">⚠️</span>
+      <div>Could not load consent definitions: ${escHtml(stmtRes.errorMessage)}</div></div>`;
+    return;
+  }
+
+  // Build flat array of statement defs from the response
+  cdcStmtDefs = flattenConsentDefs(stmtRes);
+  console.log('[CDC] parsed statement defs:', cdcStmtDefs);
+
+  if (!cdcStmtDefs.length) {
+    el.innerHTML = `<div class="alert alert-info"><span class="alert-icon">ℹ️</span>
+      <div>No consent statements defined in CDC Console yet.<br>
+      Go to <strong>Privacy &amp; Consent → Consent Statements</strong> to create them.</div></div>`;
+    return;
+  }
+
+  // Step 2: fetch current user consent states
+  cdcGetAccount(function(user) {
+    const userPrefs = user?.preferences || {};
+    console.log('[CDC] raw user.preferences on load:', JSON.stringify(user?.preferences, null, 2));
+    el.innerHTML = '';
+
+    // CDC stores "marketing.email" as userPrefs.marketing.email (nested path, not dot-key)
+    function getPref(id) {
+      return id.split('.').reduce((obj, key) => obj?.[key], userPrefs) || {};
+    }
+
+    const mandatory = cdcStmtDefs.filter(s => s.isMandatory);
+    const optional  = cdcStmtDefs.filter(s => !s.isMandatory);
+
+    // ── Mandatory: read-only, accepted during registration ──────────────────
+    if (mandatory.length) {
+      el.insertAdjacentHTML('beforeend', `
+        <p class="text-muted" style="font-size:.8rem; margin-bottom:.5rem;">
+          ⚖️ <strong>Required consents</strong> — accepted during registration and cannot be revoked.
+        </p>
+        ${mandatory.map(stmt => {
+          const current   = getPref(stmt.id);
+          const isGranted = current.isConsentGranted === true;
+          return `<div class="consent-item required-consent" style="opacity:.8; margin-bottom:.5rem;">
+            <div class="ci-checkbox">
+              <input type="checkbox" disabled ${isGranted ? 'checked' : ''}
+                title="Mandatory — accepted during registration">
+            </div>
+            <div style="flex:1;">
+              <div class="ci-label">
+                <code style="font-size:.85em;">${escHtml(stmt.id)}</code>
+                <span class="toggle-required">Required</span>
+              </div>
+              <div class="ci-meta">${isGranted
+                ? `Accepted: ${current.actionTimestamp ? new Date(current.actionTimestamp).toLocaleDateString() : 'Yes'}`
+                : 'Will be required at next login'}</div>
+            </div>
+            <span class="badge ${isGranted ? 'badge-success' : 'badge-warning'}" style="flex-shrink:0; margin-left:.5rem;">
+              ${isGranted ? '✓ Accepted' : '⚠ Pending'}
+            </span>
+          </div>`;
+        }).join('')}`);
+    }
+
+    // ── Optional: interactive toggles ───────────────────────────────────────
+    if (optional.length) {
+      el.insertAdjacentHTML('beforeend', `
+        <p class="text-muted" style="font-size:.8rem; margin:1rem 0 .5rem;">
+          🔧 <strong>Optional consents</strong> — you can change these at any time.
+        </p>`);
+
+      optional.forEach(stmt => {
+        const current   = getPref(stmt.id);
+        const isGranted = current.isConsentGranted === true;
+        consentState[stmt.id] = isGranted;
+        el.insertAdjacentHTML('beforeend', `
+          <div class="consent-item">
+            <div class="ci-checkbox">
+              <input type="checkbox"
+                id="consent-${stmt.id.replace(/\./g,'_')}"
+                data-consent-id="${stmt.id}"
+                ${isGranted ? 'checked' : ''}
+                onchange="onConsentChange(this)">
+            </div>
+            <div style="flex:1;">
+              <div class="ci-label"><code style="font-size:.85em;">${escHtml(stmt.id)}</code></div>
+              ${current.actionTimestamp
+                ? `<div class="ci-meta">Last changed: ${new Date(current.actionTimestamp).toLocaleDateString()}</div>`
+                : ''}
+            </div>
+            <span class="badge ${isGranted ? 'badge-success' : 'badge-danger'}"
+              id="consent-badge-${stmt.id.replace(/\./g,'_')}" style="flex-shrink:0; margin-left:.5rem;">
+              ${isGranted ? '✓ Granted' : '✗ Not granted'}
+            </span>
+          </div>`);
+      });
+
+      document.getElementById('consents-actions').style.display = 'flex';
+    } else if (!mandatory.length) {
+      el.innerHTML = '<p class="text-muted">No consent statements defined yet.</p>';
+    }
+  });
+}
+
+// Parse accounts.getConsentsStatements response into a flat array.
+// The response structure varies — handle both known shapes.
+function flattenConsentDefs(res) {
+  const results = [];
+
+  // Shape 1: res.preferences is an object of { statementId: { ... } }
+  if (res.preferences && typeof res.preferences === 'object') {
+    for (const [id, val] of Object.entries(res.preferences)) {
+      if (val && typeof val === 'object') {
+        results.push({ id, ...val });
+      }
+    }
+  }
+
+  // Shape 2: res.consentStatements is an array
+  if (Array.isArray(res.consentStatements)) {
+    res.consentStatements.forEach(s => {
+      if (!results.find(r => r.id === s.ID)) {
+        results.push({ id: s.ID, docVersion: s.docVersion, isMandatory: s.isMandatory, langs: s.langs });
+      }
+    });
+  }
+
+  // Shape 3: res.Preferences (capital P) nested structure  
+  if (res.Preferences && typeof res.Preferences === 'object') {
+    function walk(obj, prefix) {
+      for (const [k, v] of Object.entries(obj)) {
+        const path = prefix ? `${prefix}.${k}` : k;
+        if (v?.docVersion !== undefined) {
+          results.push({ id: path, ...v });
+        } else if (typeof v === 'object') {
+          walk(v, path);
+        }
+      }
+    }
+    walk(res.Preferences, '');
+  }
+
+  return results;
+}
+
+function onConsentChange(checkbox) {
+  const id      = checkbox.dataset.consentId;
+  const granted = checkbox.checked;
+  consentState[id] = granted;
+
+  const safeId = id.replace(/\./g,'_');
+  const badge  = document.getElementById(`consent-badge-${safeId}`);
+  if (badge) {
+    badge.className = `badge ${granted ? 'badge-success' : 'badge-danger'}`;
+    badge.textContent = granted ? '✓ Granted' : '✗ Not granted';
+  }
+}
+
+function saveConsents() {
+  if (!cdcStmtDefs.length) {
+    showToast('Consent definitions not loaded yet — please wait.', 'error');
+    return;
+  }
+
+  const prefsPayload = {};
+  const today = new Date().toISOString().split('T')[0];
+  const now   = new Date().toISOString();
+
+  cdcStmtDefs.forEach(stmt => {
+    const granted = consentState[stmt.id] === true;
+    // Mandatory statements cannot be revoked — skip when false
+    if (stmt.isMandatory && !granted) return;
+
+    prefsPayload[stmt.id] = { isConsentGranted: granted };
+  });
+
+  console.log('[CDC] saving preferences payload:', JSON.stringify(prefsPayload, null, 2));
+  cdcSetAccount({ preferences: prefsPayload }, function(res) {
+    if (res) {
+      showToast('Consents saved successfully.', 'success');
+      // Verify what CDC actually stored after 1 second
+      setTimeout(() => {
+        cdcGetAccount(function(user) {
+          console.log('[CDC] preferences after save:', JSON.stringify(user?.preferences, null, 2));
+        });
+      }, 1000);
+    }
+  });
+}
+
+// Refresh just the "Available Consent Statements" panel (bottom card)
+async function loadConsentStatements() {
+  const el = document.getElementById('consent-statements-list');
+  el.innerHTML = '<div class="loading-overlay"><div class="spinner"></div></div>';
+
+  const res = await cdcRestCall('accounts', 'getConsentsStatements', {});
+  if (res.errorCode !== 0) {
+    el.innerHTML = `<div class="alert alert-warning"><span class="alert-icon">⚠️</span>
+      <div>CDC error ${res.errorCode}: ${escHtml(res.errorMessage)}</div></div>`;
+    return;
+  }
+
+  const stmts = flattenConsentDefs(res);
+  if (!stmts.length) {
+    el.innerHTML = '<p class="text-muted">No consent statements defined in CDC Console.</p>';
+    return;
+  }
+
+  el.innerHTML = stmts.map(s => `
+    <div style="padding:.75rem 1rem; border:1px solid var(--color-border); border-radius:var(--radius); margin-bottom:.5rem; display:flex; justify-content:space-between; align-items:center;">
+      <div>
+        <strong style="font-family:monospace; font-size:.875rem;">${escHtml(s.id)}</strong>
+        <div class="text-muted" style="font-size:.8rem; margin-top:.2rem;">
+          ${s.isMandatory ? '<span style="color:var(--color-error);">Required</span> · ' : ''}
+          isActive: ${s.isActive ? '✓ Yes' : '✗ No'}
+          ${s.docVersion !== undefined ? ` · docVersion: ${s.docVersion}` : ' · <span style="color:var(--color-error);">⚠ No document published yet</span>'}
+        </div>
+      </div>
+      <span class="badge ${s.isActive ? 'badge-success' : 'badge-warning'}">${s.isActive ? 'Active' : 'Inactive'}</span>
+    </div>`).join('');
+}
+
+/* ═══════════════════════════════════════════════════════════
+   PREFERENCES
+═══════════════════════════════════════════════════════════ */
+
+const preferenceState = {};
+
+function loadPreferences() {
+  const el = document.getElementById('preferences-list');
+  el.innerHTML = '<div class="loading-overlay"><div class="spinner"></div></div>';
+
+  const config = window.cdcApp.config;
+  if (!config?.preferences?.length) {
+    el.innerHTML = '<p class="text-muted">No preferences configured in config.json.</p>';
+    return;
+  }
+
+  cdcGetAccount(function(user) {
+    const userData    = user?.data || {};
+    const categories  = {};
+
+    config.preferences.forEach(pref => {
+      const cat = pref.category || 'General';
+      if (!categories[cat]) categories[cat] = [];
+
+      // Resolve nested key like "communication.email" → userData.communication?.email
+      const keys    = pref.key.split('.');
+      let   val     = userData;
+      for (const k of keys) { val = val?.[k]; }
+      const isOn = val === true || val?.isConsentGranted === true;
+      preferenceState[pref.key] = isOn;
+      categories[cat].push({ ...pref, isOn });
+    });
+
+    el.innerHTML = Object.entries(categories).map(([cat, prefs]) => `
+      <div style="margin-bottom:1.5rem;">
+        <h4 style="font-size:.8rem; font-weight:700; text-transform:uppercase; letter-spacing:.06em; color:var(--color-text-muted); margin-bottom:.5rem;">${escHtml(cat)}</h4>
+        ${prefs.map(p => `
+          <div class="toggle-row">
+            <div class="toggle-info">
+              <h4>${escHtml(p.label)}</h4>
+              <p>${escHtml(p.description)}</p>
+            </div>
+            <label class="toggle-switch" title="${escHtml(p.label)}">
+              <input type="checkbox"
+                data-pref-key="${escHtml(p.key)}"
+                ${p.isOn ? 'checked' : ''}
+                onchange="onPrefChange(this)">
+              <span class="toggle-slider"></span>
+            </label>
+          </div>`).join('')}
+      </div>`).join('');
+  });
+}
+
+function onPrefChange(checkbox) {
+  preferenceState[checkbox.dataset.prefKey] = checkbox.checked;
+}
+
+function savePreferences() {
+  const config = window.cdcApp.config;
+
+  // Build nested data object from flat key paths e.g. "communication.email" → { communication: { email: true } }
+  const dataPayload = {};
+  config.preferences.forEach(pref => {
+    const keys = pref.key.split('.');
+    let   node = dataPayload;
+    for (let i = 0; i < keys.length - 1; i++) {
+      if (!node[keys[i]]) node[keys[i]] = {};
+      node = node[keys[i]];
+    }
+    node[keys[keys.length - 1]] = preferenceState[pref.key] === true;
+  });
+
+  cdcSetAccount({ data: dataPayload }, function(res) {
+    if (res) loadPreferences();
+  });
+}
+
+/* ═══════════════════════════════════════════════════════════
+   HISTORY — Consent Vault via audit.search / auditLogEvent
+═══════════════════════════════════════════════════════════ */
+
+async function loadHistory() {
+  const el = document.getElementById('history-list');
+  el.innerHTML = '<div class="loading-overlay"><div class="spinner"></div></div>';
+
+  const uid = await new Promise(resolve => {
+    if (window.gigya) {
+      gigya.accounts.getAccountInfo({ callback: r => resolve(r.UID || null) });
+    } else { resolve(null); }
+  });
+
+  if (!uid) {
+    el.innerHTML = `<div class="alert alert-info"><span class="alert-icon">ℹ️</span><div>Sign in to view your history.</div></div>`;
+    return;
+  }
+
+  let auditRes;
+  try {
+    const r = await fetch('/api/audit/history', {
+      method:  'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body:    JSON.stringify({ UID: uid })
+    });
+    auditRes = await r.json();
+  } catch(e) {
+    el.innerHTML = `<div class="alert alert-error"><span class="alert-icon">❌</span><div>Failed to load history: ${e.message}</div></div>`;
+    return;
+  }
+
+  if (auditRes.errorCode !== 0) {
+    el.innerHTML = `<div class="alert alert-error"><span class="alert-icon">❌</span><div>Audit API error ${auditRes.errorCode}: ${auditRes.errorMessage}</div></div>`;
+    return;
+  }
+
+  // Build unified row list from both consent and communication events
+  // Consent vault records: { path, action (Granted/Withdrew), actionTimestamp/@timestamp, docVersion }
+  // Communication records: { path, action (OptIn/OptOut), actionTimestamp/@timestamp }
+  const rows = [];
+
+  (auditRes.consentEvents || []).forEach(ev => {
+    const ts = ev.actionTimestamp || ev['@timestamp'];
+    rows.push({
+      ts:     ts ? new Date(ts).toLocaleString() : 'N/A',
+      tsRaw:  ts ? new Date(ts) : new Date(0),
+      type:   'consent',
+      id:     ev.path || 'unknown',
+      action: ev.action || 'Unknown',
+      extra:  ev.docVersion ? `v${ev.docVersion}` : (ev.docDate ? new Date(ev.docDate).toLocaleDateString() : '')
+    });
+  });
+
+  (auditRes.commEvents || []).forEach(ev => {
+    const ts = ev.actionTimestamp || ev['@timestamp'];
+    const extra = [ev.topic, ev.channel].filter(Boolean).join(' / ');
+    rows.push({
+      ts:     ts ? new Date(ts).toLocaleString() : 'N/A',
+      tsRaw:  ts ? new Date(ts) : new Date(0),
+      type:   'communication',
+      id:     ev.path || 'unknown',
+      action: ev.action || 'Unknown',
+      extra
+    });
+  });
+
+  if (!rows.length) {
+    el.innerHTML = `
+      <div class="alert alert-info">
+        <span class="alert-icon">ℹ️</span>
+        <div>No consent or communication topic history found yet. Grant or revoke consents on the <strong>Consents</strong> tab to see history here.</div>
+      </div>`;
+    return;
+  }
+
+  // Sort all rows by timestamp descending
+  rows.sort((a, b) => b.tsRaw - a.tsRaw);
+
+  const actionStyle = action => {
+    if (['Granted'].includes(action))                          return 'badge-success';
+    if (['Withdrew', 'NotGranted', 'RightToBeForgotten'].includes(action)) return 'badge-danger';
+    return 'badge-info';
+  };
+
+  el.innerHTML = `
+    <table style="width:100%;border-collapse:collapse;font-size:.875rem;">
+      <thead>
+        <tr style="background:var(--color-bg);">
+          <th style="padding:.6rem .75rem;text-align:left;font-weight:600;border-bottom:2px solid var(--color-border);">Time</th>
+          <th style="padding:.6rem .75rem;text-align:left;font-weight:600;border-bottom:2px solid var(--color-border);">Type</th>
+          <th style="padding:.6rem .75rem;text-align:left;font-weight:600;border-bottom:2px solid var(--color-border);">ID</th>
+          <th style="padding:.6rem .75rem;text-align:left;font-weight:600;border-bottom:2px solid var(--color-border);">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${rows.map(row => `
+          <tr style="border-bottom:1px solid var(--color-border);">
+            <td style="padding:.6rem .75rem;white-space:nowrap;font-size:.8rem;color:var(--color-text-muted);">${escHtml(row.ts)}</td>
+            <td style="padding:.6rem .75rem;">${row.type === 'consent' ? '🛡️ Consent' : '📬 Topic'}</td>
+            <td style="padding:.6rem .75rem;"><code style="font-size:.8rem;">${escHtml(row.id)}</code></td>
+            <td style="padding:.6rem .75rem;"><span class="badge ${actionStyle(row.action)}">${escHtml(row.action)}</span></td>
+          </tr>`).join('')}
+      </tbody>
+    </table>
+    <p style="font-size:.78rem;color:var(--color-text-muted);margin-top:.75rem;">
+      Showing ${rows.length} record${rows.length !== 1 ? 's' : ''} 
+      (${auditRes.consentTotal} consent, ${auditRes.commTotal} communication)
+    </p>`;
+}
+
+/* ─── GDPR actions ──────────────────────────────────────────── */
+function requestDataExport() {
+  showToast('Data export request submitted. You will receive an email within 72 hours.', 'info');
+}
+function requestDataDeletion() {
+  if (confirm('Are you sure you want to request deletion of all your data? This cannot be undone.')) {
+    showToast('Deletion request submitted. Your account will be removed within 72 hours.', 'warning');
+  }
+}
+function requestDataCorrection() {
+  window.location.href = '/account';
+}
+async function withdrawAllConsents() {
+  if (!confirm('This will revoke all non-required consents. Continue?')) return;
+  const payload = {};
+  cdcStmtDefs.filter(s => !s.isMandatory).forEach(s => {
+    payload[s.id] = { isConsentGranted: false };
+  });
+  cdcSetAccount({ preferences: payload }, () => {
+    showToast('All consents withdrawn.', 'success');
+    loadConsents();
+    loadHistory();
+  });
+}
+
+/* ═══════════════════════════════════════════════════════════
+   API EXPLORER
+═══════════════════════════════════════════════════════════ */
+
+function updateApiPayload() {
+  const method  = document.getElementById('api-method').value;
+  const uid     = window.cdcApp.currentUser?.UID || 'USER_UID_HERE';
+  const payloads = {
+    'accounts/getAccountInfo':       JSON.stringify({ UID: uid, include: 'profile,data,emails,consents,preferences' }, null, 2),
+    'accounts/getConsentsStatements': JSON.stringify({}, null, 2),
+    'accounts/getSchema':            JSON.stringify({ type: 'account' }, null, 2),
+    'accounts/getPolicies':          JSON.stringify({}, null, 2),
+    'accounts/setAccountInfo':       JSON.stringify({ UID: uid, data: { myCustomField: 'value' } }, null, 2)
+  };
+  document.getElementById('api-payload').value = payloads[method] || '{}';
+}
+
+async function executeApiCall() {
+  const [ns, action] = document.getElementById('api-method').value.split('/');
+  let params = {};
+  try {
+    params = JSON.parse(document.getElementById('api-payload').value || '{}');
+  } catch {
+    showToast('Invalid JSON in request body.', 'error');
+    return;
+  }
+
+  const start = Date.now();
+  const res   = await cdcRestCall(ns, action, params);
+  const ms    = Date.now() - start;
+
+  document.getElementById('api-result').style.display = 'block';
+  document.getElementById('api-result-pre').textContent = JSON.stringify(res, null, 2);
+
+  const badge = document.getElementById('api-status-badge');
+  if (res.errorCode === 0 || res.errorCode === undefined) {
+    badge.innerHTML = `<span class="badge badge-success">200 OK · ${ms}ms</span>`;
+  } else {
+    badge.innerHTML = `<span class="badge badge-danger">Error ${res.errorCode} · ${ms}ms</span>`;
+  }
+}
+
+function clearApiResult() {
+  document.getElementById('api-result').style.display = 'none';
+  document.getElementById('api-result-pre').textContent = '';
+}
+
+/* ═══════════════════════════════════════════════════════════
+   COMMUNICATIONS — Communication Topics
+   Topic definitions from config.communicationTopics.
+   User status fetched server-side via getUserCommunications.
+   Merged so all topics always show regardless of user status.
+═══════════════════════════════════════════════════════════ */
+
+let commState = {};
+
+async function loadCommunications() {
+  const el = document.getElementById('comms-list');
+  if (!el) return;
+  el.innerHTML = '<div class="loading-overlay"><div class="spinner"></div></div>';
+
+  const uid = window.cdcApp?.currentUser?.UID;
+  if (!uid) {
+    el.innerHTML = '<div class="alert alert-info"><span class="alert-icon">ℹ️</span><div>Sign in to manage communication preferences.</div></div>';
+    return;
+  }
+
+  // Topic definitions from config — always shows all topics even if user has no status yet
+  const topicDefs = window.cdcApp?.config?.communicationTopics || [];
+  if (!topicDefs.length) {
+    el.innerHTML = '<div class="alert alert-warning"><span class="alert-icon">⚠️</span><div>No communication topics defined in config.json.</div></div>';
+    return;
+  }
+
+  // Fetch user current status server-side via getUserCommunications
+  let userComms = {};
+  try {
+    const r = await fetch('/api/communications/get', {
+      method:  'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body:    JSON.stringify({ UID: uid })
+    });
+    const data = await r.json();
+    console.log('[CDC] getUserCommunications:', JSON.stringify(data, null, 2));
+    if (data.errorCode === 0) userComms = data.communications || {};
+  } catch(e) {
+    console.warn('[comms] fetch failed:', e.message);
+  }
+
+  // Merge: render all defined topics, overlay user status where it exists
+  commState = {};
+  el.innerHTML = topicDefs.map(def => {
+    const entry   = userComms[def.key] || {};
+    const status  = entry.status || 'notSet';
+    const isOptIn = status === 'optIn';
+    commState[def.key] = status;
+
+    const icon = def.channel.toLowerCase() === 'sms' ? '💬' : '📧';
+    const lastChanged = entry.lastModified
+      ? new Date(entry.lastModified).toLocaleDateString() : null;
+    const doiStatus = entry.doubleOptIn?.status
+      ? ` &nbsp; Double opt-in: <code>${escHtml(entry.doubleOptIn.status)}</code>` : '';
+
+    return `<div class="toggle-row">
+      <div class="toggle-info">
+        <h4>${icon} ${escHtml(def.label)}</h4>
+        <p>${escHtml(def.description)}</p>
+        <p style="font-size:.78rem;color:var(--color-text-muted);margin-top:.2rem;">
+          Topic: <code>${escHtml(def.topic)}</code>
+          &nbsp; Channel: <code>${escHtml(def.channel)}</code>
+          &nbsp; Status: <code id="comm-status-${escHtml(def.key)}">${escHtml(status)}</code>
+          ${doiStatus}
+          ${lastChanged ? ` &nbsp; Last changed: ${escHtml(lastChanged)}` : ''}
+        </p>
+      </div>
+      <label class="toggle-switch" title="${escHtml(def.label)}">
+        <input type="checkbox" data-comm-key="${escHtml(def.key)}"
+          ${isOptIn ? 'checked' : ''}
+          onchange="onCommChange(this)">
+        <span class="toggle-slider"></span>
+      </label>
+    </div>`;
+  }).join('');
+}
+
+function onCommChange(checkbox) {
+  const key = checkbox.dataset.commKey;
+  commState[key] = checkbox.checked ? 'optIn' : 'optOut';
+  const statusEl = document.getElementById('comm-status-' + key);
+  if (statusEl) statusEl.textContent = commState[key];
+}
+
+function saveAllPreferences() {
+  saveCommunications();
+  savePreferences();
+  showToast('Preferences saved.', 'success');
+}
+
+async function saveCommunications() {
+  const uid = window.cdcApp?.currentUser?.UID;
+  if (!uid) return;
+
+  const payload = {};
+  Object.entries(commState).forEach(([key, status]) => {
+    if (status !== 'notSet') payload[key] = { status };
+  });
+
+  console.log('[CDC] saving communications:', JSON.stringify(payload, null, 2));
+  try {
+    const r = await fetch('/api/communications/set', {
+      method:  'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body:    JSON.stringify({ UID: uid, communications: payload })
+    });
+    const data = await r.json();
+    if (data.errorCode !== 0) {
+      if (data.validationErrors?.length) {
+        data.validationErrors.forEach(err => {
+          const field = err.fieldName?.replace('communications.', '') || '';
+          let msg = '';
+          if (err.errorCode === 400027 && err.message.includes('phoneNumber')) {
+            msg = `SMS channel requires a phone number on your account before you can subscribe.`;
+          } else if (err.errorCode === 400027 && err.message.includes('email')) {
+            msg = `Email channel requires a verified email address on your account.`;
+          } else {
+            msg = `${field}: ${err.message}`;
+          }
+          showToast(msg, 'error');
+        });
+      } else {
+        showToast(`Error saving: ${data.errorMessage}`, 'error');
+      }
+    } else {
+      setTimeout(loadCommunications, 800);
+    }
+  } catch(e) {
+    showToast('Failed to save communication preferences.', 'error');
+  }
+}
+/* ─── Panel switcher ────────────────────────────────────────── */
+function switchPanel(id, btn) {
+  document.querySelectorAll('.section-panel').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.sidebar-link').forEach(el => el.classList.remove('active'));
+  document.getElementById(`panel-${id}`).classList.add('active');
+  if (btn) btn.classList.add('active');
+
+  // Lazy-init API explorer payload
+  if (id === 'api-demo') updateApiPayload();
+  if (id === 'preferences') { loadCommunications(); loadPreferences(); }
+}
+
+// Initialize API explorer payload on page load
+window.addEventListener('load', updateApiPayload);
+</script>
+</body>
+</html>

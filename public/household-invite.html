@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Household Invitation – CDC Demo</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    .invite-wrap {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem 1rem;
+      background: var(--color-bg);
+    }
+    .invite-card {
+      width: 100%;
+      max-width: 460px;
+      background: var(--color-surface, #fff);
+      border: 1px solid var(--color-border);
+      border-radius: calc(var(--radius) * 2);
+      overflow: hidden;
+      box-shadow: 0 8px 32px rgba(0,0,0,.1);
+    }
+    .invite-header {
+      background: linear-gradient(135deg, var(--color-primary), var(--color-accent));
+      color: #fff;
+      padding: 2rem 2rem 1.5rem;
+      text-align: center;
+    }
+    .invite-header .house-icon {
+      font-size: 3rem;
+      margin-bottom: .75rem;
+      display: block;
+    }
+    .invite-header h1 {
+      font-size: 1.4rem;
+      font-weight: 700;
+      margin: 0 0 .4rem;
+      color: #fff;
+    }
+    .invite-header p {
+      margin: 0;
+      opacity: .85;
+      font-size: .9rem;
+    }
+    .invite-body {
+      padding: 1.75rem 2rem;
+    }
+    .role-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: .4rem;
+      background: color-mix(in srgb, var(--color-primary) 10%, transparent);
+      color: var(--color-primary);
+      border: 1px solid color-mix(in srgb, var(--color-primary) 25%, transparent);
+      padding: .3rem .8rem;
+      border-radius: 999px;
+      font-size: .8rem;
+      font-weight: 600;
+      margin-bottom: 1.25rem;
+    }
+    .step { display: none; }
+    .step.active { display: block; }
+
+    /* gigya screen-set container */
+    #gigya-screen-container {
+      min-height: 260px;
+    }
+    #gigya-screen-container .gigya-screen {
+      padding: 0 !important;
+    }
+
+    .divider {
+      display: flex;
+      align-items: center;
+      gap: .75rem;
+      color: var(--color-text-muted);
+      font-size: .8rem;
+      margin: 1.25rem 0;
+    }
+    .divider::before,
+    .divider::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--color-border);
+    }
+  </style>
+</head>
+<body>
+
+<!-- ════════════ NAVBAR ════════════ -->
+<nav class="navbar">
+  <div class="navbar-inner">
+    <a href="/" class="navbar-brand" data-brand="logo">BRAND</a>
+    <div class="navbar-links" id="brand-nav-links"></div>
+    <div id="nav-auth-buttons"><div class="spinner"></div></div>
+  </div>
+</nav>
+
+<!-- ════════════ MAIN ════════════ -->
+<div class="invite-wrap">
+  <div class="invite-card">
+
+    <!-- Header -->
+    <div class="invite-header">
+      <span class="house-icon">🏠</span>
+      <h1>You're Invited!</h1>
+      <p id="invite-header-subtitle">Join a household group</p>
+    </div>
+
+    <div class="invite-body">
+
+      <!-- STEP: Validating invitation -->
+      <div class="step active" id="step-validating">
+        <div style="text-align:center;padding:1.5rem 0;">
+          <div class="spinner" style="margin:0 auto 1rem;"></div>
+          <p style="color:var(--color-text-muted);font-size:.9rem;">Validating your invitation…</p>
+        </div>
+      </div>
+
+      <!-- STEP: Invalid invitation -->
+      <div class="step" id="step-invalid">
+        <div class="alert alert-warning">
+          <span class="alert-icon">⚠️</span>
+          <div>
+            <strong>Invalid or Expired Invitation</strong>
+            <p style="margin:.3rem 0 0;font-size:.85rem;" id="invalid-reason">
+              This invitation link is no longer valid.
+            </p>
+          </div>
+        </div>
+        <a href="/" class="btn btn-outline" style="width:100%;margin-top:1rem;text-align:center;">Go to Homepage</a>
+      </div>
+
+      <!-- STEP: Already logged in → confirm join -->
+      <div class="step" id="step-confirm">
+        <div class="alert alert-info mb-3" style="padding:.75rem 1rem;">
+          <span class="alert-icon">👋</span>
+          <div style="font-size:.9rem;">
+            You are signed in as <strong id="confirm-user-name"></strong>.
+          </div>
+        </div>
+        <p style="font-size:.9rem;color:var(--color-text-muted);margin-bottom:1.25rem;">
+          You've been invited to join a household group as:
+        </p>
+        <div id="confirm-role-badge" class="role-badge" style="display:inline-flex;"></div>
+        <div style="margin-top:1.25rem;display:flex;gap:.75rem;">
+          <button class="btn btn-primary" style="flex:1;" onclick="finalizeJoin()">Accept &amp; Join</button>
+          <a href="/" class="btn btn-outline" style="flex:1;text-align:center;">Decline</a>
+        </div>
+        <div id="confirm-result" style="margin-top:.75rem;"></div>
+      </div>
+
+      <!-- STEP: Not logged in → sign in or register -->
+      <div class="step" id="step-auth">
+        <p style="font-size:.9rem;color:var(--color-text-muted);margin-bottom:.5rem;">
+          You've been invited to join a household as:
+        </p>
+        <div id="auth-role-badge" class="role-badge" style="display:inline-flex;margin-bottom:1.25rem;"></div>
+        <p style="font-size:.875rem;color:var(--color-text-muted);margin-bottom:1rem;">
+          Sign in to your existing account or create a new one to accept this invitation.
+        </p>
+        <!-- Gigya screen-set renders here -->
+        <div id="gigya-screen-container"></div>
+        <div id="auth-error" style="margin-top:.75rem;"></div>
+      </div>
+
+      <!-- STEP: Success -->
+      <div class="step" id="step-success">
+        <div style="text-align:center;padding:1rem 0 .5rem;">
+          <div style="font-size:3.5rem;margin-bottom:.75rem;">🎉</div>
+          <h2 style="font-size:1.2rem;font-weight:700;margin-bottom:.4rem;">Welcome to the household!</h2>
+          <p style="color:var(--color-text-muted);font-size:.9rem;margin-bottom:1.5rem;">
+            You've successfully joined the household group.
+          </p>
+          <a href="/account" class="btn btn-primary" style="width:100%;">View My Account</a>
+        </div>
+      </div>
+
+    </div><!-- /invite-body -->
+  </div><!-- /invite-card -->
+</div>
+
+<!-- Scripts -->
+<script src="/js/app.js"></script>
+<script>
+'use strict';
+
+/* ── State ────────────────────────────────────────────────────────── */
+// CDC email URL format:
+// ?gig_actions=groupInvitation&gig_i_vToken=st2.s...&gig_i_code=123456&invitationId=uuid
+const params       = new URLSearchParams(window.location.search);
+const vToken       = params.get('gig_i_vToken');   // token for finalizeInvitation (JS SDK)
+const otpCode      = params.get('gig_i_code');      // OTP code for auth.group.invite.email.login
+const invitationId = params.get('invitationId');    // reference only
+let   inviteRole   = null;
+
+/* ── Show/hide steps ─────────────────────────────────────────────── */
+function showStep(id) {
+  document.querySelectorAll('.step').forEach(s => s.classList.remove('active'));
+  const el = document.getElementById('step-' + id);
+  if (el) el.classList.add('active');
+}
+
+/* ── Entry point ────────────────────────────────────────────────── */
+function validateInvitation() {
+  if (!vToken) {
+    document.getElementById('invalid-reason').textContent =
+      'Missing invitation token (gig_i_vToken) in URL.';
+    showStep('invalid');
+    return;
+  }
+  const user = window.cdcApp.currentUser;
+  if (window.cdcApp.ready) {
+    resolveAuthStep(user);
+  } else {
+    window._inviteWaiting = true;
+  }
+}
+
+/* ── Auth state hook ─────────────────────────────────────────────── */
+window.onCdcAuthChange = function(isLoggedIn, userInfo) {
+  if (window._inviteWaiting) {
+    window._inviteWaiting = false;
+    resolveAuthStep(isLoggedIn ? userInfo : null);
+  }
+  // Fallback screen-set login completed
+  if (isLoggedIn && userInfo &&
+      document.getElementById('step-auth').classList.contains('active')) {
+    document.getElementById('gigya-screen-container').innerHTML =
+      '<div style="text-align:center;padding:1.5rem;">' +
+      '<div class="spinner" style="margin:0 auto .75rem;"></div>' +
+      '<p style="color:var(--color-text-muted);font-size:.875rem;">Adding you to the household…</p></div>';
+    doFinalizeInvitation(null, null, false);  // normal session → invitation.confirm
+  }
+};
+
+function resolveAuthStep(user) {
+  if (user && user.UID) {
+    const name = [user.profile?.firstName, user.profile?.lastName].filter(Boolean).join(' ')
+                 || user.profile?.email || 'you';
+    document.getElementById('confirm-user-name').textContent = name;
+    setRoleBadge('confirm-role-badge', inviteRole);
+    showStep('confirm');
+  } else {
+    setRoleBadge('auth-role-badge', inviteRole);
+    showStep('auth');
+    setTimeout(loginWithInviteToken, 300);
+  }
+}
+
+/* ── OTP login via invite token ─────────────────────────────────── */
+function loginWithInviteToken() {
+  if (!window.gigya) { setTimeout(loginWithInviteToken, 400); return; }
+
+  const container = document.getElementById('gigya-screen-container');
+  container.innerHTML =
+    '<div style="text-align:center;padding:1.5rem;">' +
+    '<div class="spinner" style="margin:0 auto .75rem;"></div>' +
+    '<p style="color:var(--color-text-muted);font-size:.875rem;">Verifying invitation…</p></div>';
+
+  gigya.accounts.auth.group.invite.email.login({
+    vToken:   vToken,
+    code:     otpCode,
+    callback: function(res) {
+      console.log('[invite] auth.group.invite.email.login:', JSON.stringify(res, null, 2));
+      if (res.errorCode === 0) {
+        // Session from invite OTP — use finalizeInvitation(vToken)
+        doFinalizeInvitation(container, null, true);
+      } else {
+        // OTP expired/used — fall back to normal login
+        console.warn('[invite] OTP login failed:', res.errorMessage);
+        container.innerHTML =
+          '<p style="font-size:.85rem;color:var(--color-text-muted);margin-bottom:1rem;">' +
+          'Please sign in to accept this invitation.</p>';
+        const ss = window.cdcApp.config?.screenSets?.identifierFirst || 'Default-IdentifierFirst';
+        gigya.accounts.showScreenSet({
+          screenSet:   ss,
+          containerID: 'gigya-screen-container',
+          onError: function(e) {
+            document.getElementById('auth-error').innerHTML =
+              `<div class="alert alert-warning" style="padding:.65rem 1rem;">
+                <span class="alert-icon">⚠️</span>
+                <div style="font-size:.85rem;">Error ${e.errorCode}: ${escHtml(e.errorMessage)}</div>
+              </div>`;
+          }
+        });
+      }
+    }
+  });
+}
+
+/* ── Already logged in — accept button ──────────────────────────── */
+function finalizeJoin() {
+  const btn = event.target;
+  btn.disabled = true; btn.textContent = 'Joining…';
+  doFinalizeInvitation(null, btn, false);  // already logged in → invitation.confirm
+}
+
+/* ── Core: finalize via Gigya JS SDK ─────────────────────────────── */
+// Two paths:
+// A) After auth.group.invite.email.login succeeds → finalizeInvitation(vToken)
+//    (requires invite-specific session context)
+// B) After normal login/register → invitation.confirm(invitationId)
+//    (works with any logged-in session, uses invitationId from URL)
+function doFinalizeInvitation(containerEl, btnEl, useVToken) {
+  if (!window.gigya) { showToast('SDK not ready.', 'error'); return; }
+
+  const handleResult = function(res) {
+    console.log('[invite] finalize result (JS SDK):', JSON.stringify(res, null, 2));
+    const alreadyMember = res.errorCode === 400006 &&
+                          res.errorDetails?.toLowerCase().includes('already a part');
+    if (res.errorCode === 0 || alreadyMember) {
+      showStep('success');
+      return;
+    }
+      const msg = `Error ${res.errorCode}: ${res.errorMessage}`;
+      if (containerEl) {
+        containerEl.innerHTML =
+          `<div class="alert alert-warning" style="padding:.65rem 1rem;">
+            <span class="alert-icon">⚠️</span>
+            <div style="font-size:.85rem;">${escHtml(msg)}</div>
+          </div>`;
+      }
+      if (btnEl) {
+        document.getElementById('confirm-result').innerHTML =
+          `<div class="alert alert-warning" style="padding:.65rem 1rem;">
+            <span class="alert-icon">⚠️</span>
+            <div style="font-size:.85rem;">${escHtml(msg)}</div>
+          </div>`;
+        btnEl.disabled = false; btnEl.textContent = 'Accept & Join';
+      }
+      showToast(msg, 'error');
+  };
+
+  if (useVToken) {
+    // Path A: session established via auth.group.invite.email.login
+    gigya.accounts.groups.finalizeInvitation({ token: vToken, callback: handleResult });
+  } else {
+    // Path B: normal login session — use invitation.confirm with invitationId
+    gigya.accounts.groups.invitation.confirm({ invitationId, callback: handleResult });
+  }
+}
+
+/* ── Role badge helper ───────────────────────────────────────────── */
+function setRoleBadge(elId, role) {
+  const el = document.getElementById(elId);
+  if (!el) return;
+  el.innerHTML = `👤 ${escHtml(role || 'Family Member')}`;
+}
+
+/* ── Boot ────────────────────────────────────────────────────────── */
+const _origOnReady = window.onGigyaServiceReady;
+window.onGigyaServiceReady = function() {
+  if (_origOnReady) _origOnReady();
+  validateInvitation();
+};
+</script>
+</body>
+</html>

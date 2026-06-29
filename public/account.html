@@ -1,0 +1,1460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Account – CDC Demo</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════ NAVBAR ══════════════════════════ -->
+<nav class="navbar">
+  <div class="navbar-inner">
+    <a href="/" class="navbar-brand" data-brand="logo">BRAND</a>
+    <div class="navbar-links" id="brand-nav-links"></div>
+    <div id="nav-auth-buttons"><div class="spinner"></div></div>
+  </div>
+</nav>
+
+<!-- ═══════════════════════════════════════ MAIN ════════════════════════════ -->
+<div class="page-wrapper">
+  <!-- Not logged in -->
+  <div id="not-logged-in" style="display:none; text-align:center; padding: 4rem 1rem;">
+    <div style="font-size:4rem; margin-bottom:1rem;">🔒</div>
+    <h2 style="margin-bottom:.5rem;">Please sign in</h2>
+    <p style="color:var(--color-text-muted); margin-bottom:1.5rem;">You need to be signed in to access your account.</p>
+    <button class="btn btn-primary btn-lg" onclick="cdcShowLogin()">Sign In</button>
+    <span style="margin:0 .75rem; color:var(--color-text-muted);">or</span>
+    <button class="btn btn-outline" style="border-color:var(--color-secondary); color:var(--color-secondary);" onclick="cdcShowRegister()">Create Account</button>
+  </div>
+
+  <!-- Account content (shown when logged in) -->
+  <div id="account-content" style="display:none;">
+    <div style="margin-bottom:2rem; display:flex; align-items:center; gap:1.5rem;">
+      <div class="avatar avatar-lg" id="user-avatar">?</div>
+      <div>
+        <h1 class="page-title" id="user-display-name">My Account</h1>
+        <p class="page-subtitle" id="user-email-display">Loading…</p>
+      </div>
+    </div>
+
+    <div class="sidebar-layout">
+      <!-- Sidebar navigation -->
+      <aside class="sidebar card" style="padding: 1rem;">
+        <nav>
+          <button class="sidebar-link active" onclick="switchPanel('profile', this)">
+            <span class="icon">👤</span> Profile
+          </button>
+          <button class="sidebar-link" onclick="switchPanel('password', this)">
+            <span class="icon">🔐</span> Security
+          </button>
+          <button class="sidebar-link" onclick="switchPanel('raw', this)">
+            <span class="icon">🗄️</span> Raw Data
+          </button>
+          <button class="sidebar-link" onclick="switchPanel('household', this)">
+            <span class="icon">🏠</span> Household
+          </button>
+          <hr style="margin:.5rem 0; border-color:var(--color-border);">
+          <a href="/consent" class="sidebar-link">
+            <span class="icon">🛡️</span> Privacy &amp; Prefs
+          </a>
+          <button class="sidebar-link" style="color:var(--color-error);" onclick="cdcLogout()">
+            <span class="icon">🚪</span> Sign Out
+          </button>
+        </nav>
+      </aside>
+
+      <!-- Panels -->
+      <div>
+
+        <!-- ── Profile Panel ── -->
+        <div id="panel-profile" class="section-panel active">
+          <div class="card">
+            <div class="card-header">
+              <h2>Personal Information</h2>
+              <span class="text-muted" style="font-size:.8rem;">via accounts.setAccountInfo (Web SDK)</span>
+            </div>
+            <div class="card-body">
+              <details class="impl-note mb-3">
+                <summary>How it works — Web SDK setAccountInfo</summary>
+                <div class="impl-note-body">Changes are saved directly to SAP CDC using <code>gigya.accounts.setAccountInfo()</code> from the Web SDK. No server round-trip needed — the browser calls CDC directly using the active session cookie.</div>
+              </details>
+              <form id="profile-form" onsubmit="saveProfile(event)">
+                <div class="form-row">
+                  <div class="form-group">
+                    <label class="form-label">First Name</label>
+                    <input type="text" id="pf-firstName" class="form-control" placeholder="First name">
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">Last Name</label>
+                    <input type="text" id="pf-lastName" class="form-control" placeholder="Last name">
+                  </div>
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label class="form-label">City</label>
+                    <input type="text" id="pf-city" class="form-control" placeholder="City">
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">State / Region</label>
+                    <input type="text" id="pf-state" class="form-control" placeholder="e.g. CA, NY">
+                  </div>
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label class="form-label">Country</label>
+                    <input type="text" id="pf-country" class="form-control" placeholder="e.g. US, DE, FR">
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">Birth Year</label>
+                    <input type="number" id="pf-birthYear" class="form-control" placeholder="e.g. 1990" min="1900" max="2020">
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Nickname</label>
+                  <input type="text" id="pf-nickname" class="form-control" placeholder="How should we call you?">
+                </div>
+                <button type="submit" class="btn btn-primary" id="profile-save-btn">
+                  Save Changes
+                </button>
+              </form>
+            </div>
+          </div>
+
+          <!-- Login Identifiers — read-only -->
+          <div class="card mt-4" id="login-ids-card">
+            <div class="card-header">
+              <h2>Login Identifiers</h2>
+              <span class="text-muted" style="font-size:.8rem;">cannot be changed here</span>
+            </div>
+            <div class="card-body">
+              <details class="impl-note mb-3">
+                <summary>How it works — Login Identifiers in CDC</summary>
+                <div class="impl-note-body" style="font-size:.85rem;">These are the identifiers used to log in (emails and phone numbers). They are read from <code>loginIDs</code> in the account object. Login identifiers can only be modified through CDC-controlled flows (not <code>setAccountInfo</code> directly) to preserve security guarantees.</div>
+              </details>
+              <div id="login-ids-list">
+                <div class="loading-overlay"><div class="spinner"></div></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Add Phone Login Identifier -->
+          <div class="card mt-4" id="phone-login-card">
+            <div class="card-header">
+              <h2>Add Phone Login Identifier</h2>
+              <span class="text-muted" style="font-size:.8rem;">verify via SMS OTP · uses <code>accounts.otp.sendCode</code> + <code>accounts.otp.update</code></span>
+            </div>
+            <div class="card-body">
+              <details class="impl-note mb-3">
+                <summary>How it works — OTP Phone Verification Flow</summary>
+                <div class="impl-note-body" style="font-size:.85rem;">
+                  Add a phone number as a login identifier using a two-step OTP flow: <code>accounts.otp.sendCode</code> sends an SMS code, then <code>accounts.otp.update</code> verifies it and adds the phone as a login identifier.
+                  Once verified, you can use this number to log in and it also enables the SMS communication channel.
+                </div>
+              </details>
+
+              <!-- Step 1: Enter phone -->
+              <div id="phone-step-1">
+                <div style="display:flex;gap:.5rem;align-items:flex-start;flex-wrap:wrap;">
+                  <input type="tel" id="phone-login-input" class="form-control"
+                         placeholder="+1 555 123 4567" style="max-width:260px;"
+                         oninput="document.getElementById('phone-send-btn').disabled=!this.value.trim()">
+                  <button id="phone-send-btn" class="btn btn-primary btn-sm" onclick="sendPhoneOtp()" disabled>
+                    Send Verification Code
+                  </button>
+                </div>
+                <p style="font-size:.78rem;color:var(--color-text-muted);margin-top:.4rem;">
+                  Must be in E.164 format — start with <code>+</code> followed by country code and number, e.g. <code>+12125551234</code> for US or <code>+447911123456</code> for UK. No spaces or dashes.
+                </p>
+                <div id="phone-step-1-msg" style="margin-top:.5rem;font-size:.82rem;"></div>
+              </div>
+
+              <!-- Step 2: Enter OTP (hidden until code is sent) -->
+              <div id="phone-step-2" style="display:none;margin-top:1rem;">
+                <p style="font-size:.85rem;margin-bottom:.75rem;">
+                  Enter the 6-digit code sent to <strong id="phone-sent-to"></strong>
+                </p>
+                <div style="display:flex;gap:.5rem;align-items:flex-start;flex-wrap:wrap;">
+                  <input type="text" id="phone-otp-input" class="form-control"
+                         placeholder="123456" maxlength="6" style="max-width:140px;letter-spacing:.2em;font-size:1.1rem;"
+                         oninput="document.getElementById('phone-verify-btn').disabled=this.value.trim().length!==6">
+                  <button id="phone-verify-btn" class="btn btn-primary btn-sm" onclick="verifyPhoneOtp()" disabled>
+                    Verify &amp; Add
+                  </button>
+                  <button class="btn btn-ghost btn-sm" onclick="resetPhoneFlow()">Cancel</button>
+                </div>
+                <div id="phone-step-2-msg" style="margin-top:.5rem;font-size:.82rem;"></div>
+              </div>
+
+            </div>
+          </div>
+
+          <!-- Additional Phones — editable, not login IDs -->
+          <div class="card mt-4" id="profile-phones-card">
+            <div class="card-header">
+              <h2>Additional Phones</h2>
+              <span class="text-muted" style="font-size:.8rem;">stored in profile.phones · not used for login</span>
+            </div>
+            <div class="card-body">
+              <details class="impl-note mb-3">
+                <summary>How it works — Profile Phones vs. Login Identifiers</summary>
+                <div class="impl-note-body" style="font-size:.85rem;">These phone numbers are contact details stored in the <code>profile.phones</code> array. They are <strong>not</strong> login identifiers — they're free-form profile data. Note: enabling the SMS newsletter channel requires a <em>phone login identifier</em> (added via OTP above), not a profile phone.</div>
+              </details>
+              <div id="profile-phones-list"></div>
+              <div style="display:flex;gap:.5rem;margin-top:1rem;">
+                <input type="tel" id="new-phone-input" class="form-control"
+                       placeholder="e.g. +1 555 123 4567" style="max-width:280px;">
+                <button class="btn btn-secondary btn-sm" onclick="addProfilePhone()">+ Add Phone</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- REST API demo: getAccountInfo -->
+          <div class="card mt-4">
+            <div class="card-header">
+              <h2>REST API: accounts.getAccountInfo</h2>
+              <span class="text-muted" style="font-size:.8rem;">Server-side call via /api/cdc proxy</span>
+            </div>
+            <div class="card-body">
+              <p style="font-size:.875rem; color:var(--color-text-muted); margin-bottom:1rem;">
+                Fetch the full account object via our Node.js backend. Demonstrates a trusted server-to-CDC call with the API secret.
+              </p>
+              <button class="btn btn-secondary" onclick="fetchAccountREST()">
+                Call accounts.getAccountInfo (REST)
+              </button>
+              <div id="rest-result" style="margin-top:1rem; display:none;">
+                <pre id="rest-result-pre" style="background:#1e2533; color:#a9b7c6; padding:1rem; border-radius:var(--radius); font-size:.75rem; overflow:auto; max-height:320px;"></pre>
+              </div>
+            </div>
+          </div>
+          <!-- Screen-Set: Default-ProfileUpdate embedded -->
+          <div class="card mt-4">
+            <div class="card-header">
+              <h2>Update Profile (Screen-Set)</h2>
+              <span class="text-muted" style="font-size:.8rem;">via gigya.accounts.showScreenSet · Default-ProfileUpdate</span>
+            </div>
+            <div class="card-body">
+              <details class="impl-note mb-3">
+                <summary>How it works — Screen-Set vs. Direct API</summary>
+                <div class="impl-note-body" style="font-size:.85rem;">
+                  The form above calls <code>setAccountInfo</code> directly — a raw API approach where the app owns the UI.
+                  This section shows the alternative: rendering the <strong>CDC-hosted Profile Update screen-set</strong> embedded inline via <code>gigya.accounts.showScreenSet()</code>.
+                  The UI, fields, and validations are all defined and managed in the CDC Console, not in application code.
+                </div>
+              </details>
+              <button class="btn btn-secondary" id="profile-screensset-btn" onclick="openProfileScreenSet()">
+                Open Update Profile Screen
+              </button>
+              <div id="profile-screensset-container" style="margin-top:1.25rem;display:none;"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── Security Panel ── -->
+        <div id="panel-password" class="section-panel">
+          <div class="card">
+            <div class="card-header">
+              <h2>Change Password</h2>
+            </div>
+            <div class="card-body">
+              <details class="impl-note mb-3">
+                <summary>How it works — Password Change via setAccountInfo</summary>
+                <div class="impl-note-body">Changing password uses <code>accounts.setAccountInfo</code> with both the <code>newPassword</code> and the current <code>password</code> fields. CDC validates the current password server-side before applying the change.</div>
+              </details>
+              <form id="password-form" onsubmit="changePassword(event)">
+                <div class="form-group">
+                  <label class="form-label">Current Password <span>*</span></label>
+                  <input type="password" id="pw-current" class="form-control" required placeholder="Your current password">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">New Password <span>*</span></label>
+                  <input type="password" id="pw-new" class="form-control" required placeholder="Minimum 8 characters">
+                  <p class="form-hint">At least 8 characters. Mix letters, numbers, and symbols.</p>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Confirm New Password <span>*</span></label>
+                  <input type="password" id="pw-confirm" class="form-control" required placeholder="Repeat new password">
+                </div>
+                <div style="display:flex; gap:1rem; flex-wrap:wrap; margin-top:.5rem;">
+                  <button type="submit" class="btn btn-primary">Update Password</button>
+                  <button type="button" class="btn btn-ghost" onclick="sendPasswordReset()">
+                    Send Reset Email Instead
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+
+          <!-- FIDO / Passkeys card -->
+          <div class="card" style="margin-top:1.5rem;">
+            <div class="card-header" style="display:flex;align-items:center;justify-content:space-between;">
+              <div>
+                <h2>Passkeys &amp; FIDO Devices</h2>
+                <span class="text-muted" style="font-size:.8rem;">via accounts.auth.fido (JS SDK)</span>
+              </div>
+              <button class="btn btn-primary btn-sm" onclick="fidoRegister()">+ Add Device</button>
+            </div>
+            <div class="card-body">
+              <div id="fido-loading" style="text-align:center;padding:1.5rem;">
+                <div class="spinner"></div>
+              </div>
+              <div id="fido-empty" style="display:none;text-align:center;padding:1.5rem;color:var(--color-text-muted);font-size:.9rem;">
+                No FIDO devices registered yet.
+              </div>
+              <div id="fido-list" style="display:none;"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── Raw Data Panel ── -->
+        <div id="panel-raw" class="section-panel">
+          <div class="card">
+            <div class="card-header">
+              <h2>Account Data (Raw JSON)</h2>
+              <button class="btn btn-ghost btn-sm" onclick="cdcGetAccount(renderRawData)">⟳ Refresh</button>
+            </div>
+            <div class="card-body">
+              <p style="font-size:.875rem; color:var(--color-text-muted); margin-bottom:1rem;">
+                Full account object from <code>gigya.accounts.getAccountInfo()</code> with <code>include=profile,data,emails,consents,preferences</code>.
+              </p>
+              <pre id="raw-data-pre" style="background:#1e2533; color:#a9b7c6; padding:1rem; border-radius:var(--radius); font-size:.75rem; overflow:auto; max-height:520px;">Loading…</pre>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── Household Panel ── -->
+        <div id="panel-household" class="section-panel">
+
+          <!-- Setup card (shown only before setup is run) -->
+          <div class="card" id="household-setup-card" style="display:none;">
+            <div class="card-header"><h2>First-Time Setup Required</h2></div>
+            <div class="card-body">
+              <details class="impl-note mb-3" open>
+                <summary>Setup required — CDC Group Model configuration</summary>
+                <div class="impl-note-body">Before using Household groups, you need to:
+                  <ol style="margin:.5rem 0 0 1rem;font-size:.85rem;line-height:1.8;">
+                    <li>Create a Group Model named <code>household</code> in CDC Console with <code>selfProvisioning: true</code></li>
+                    <li>Then click the button below to configure the schema and invitation URL</li>
+                  </ol>
+                </div>
+              </details>
+              <button class="btn btn-primary" onclick="householdSetup()">Run Setup</button>
+              <div id="setup-result" style="margin-top:1rem;"></div>
+            </div>
+          </div>
+
+          <!-- Main household card -->
+          <div class="card" id="household-main-card" style="display:none;">
+            <div class="card-header">
+              <h2>My Household</h2>
+              <span class="text-muted" style="font-size:.8rem;">via accounts.groups (REST)</span>
+            </div>
+            <div class="card-body">
+              <!-- Loading -->
+              <div id="household-loading" style="text-align:center;padding:2rem;">
+                <div class="spinner"></div>
+                <p style="margin-top:.75rem;color:var(--color-text-muted);font-size:.875rem;">Loading household…</p>
+              </div>
+
+              <!-- No household -->
+              <div id="household-empty" style="display:none;text-align:center;padding:2rem 1rem;">
+                <div style="font-size:3rem;margin-bottom:1rem;">🏠</div>
+                <h3 style="margin-bottom:.5rem;">No Household Yet</h3>
+                <p style="color:var(--color-text-muted);margin-bottom:1.5rem;font-size:.9rem;">
+                  Create a household to invite family members and manage your group.
+                </p>
+                <div class="form-group" style="max-width:320px;margin:0 auto 1rem;text-align:left;">
+                  <label class="form-label">Household Name</label>
+                  <input type="text" id="create-household-name" class="form-control"
+                    placeholder="e.g. The Smith Family">
+                </div>
+                <button class="btn btn-primary" onclick="createHousehold()">Create My Household</button>
+              </div>
+
+              <!-- Has household -->
+              <div id="household-view" style="display:none;">
+
+                <!-- Group selector — shown only when user is in multiple groups -->
+                <div id="household-group-selector" style="display:none;margin-bottom:1.25rem;">
+                  <label style="font-size:.75rem;color:var(--color-text-muted);text-transform:uppercase;
+                                letter-spacing:.05em;display:block;margin-bottom:.4rem;">You are a member of multiple household groups</label>
+                  <div id="household-group-tabs" style="display:flex;gap:.5rem;flex-wrap:wrap;"></div>
+                </div>
+
+                <!-- Group info bar -->
+                <div style="display:flex;align-items:center;justify-content:space-between;
+                            padding:.75rem 1rem;background:var(--color-bg);
+                            border:1px solid var(--color-border);border-radius:var(--radius);
+                            margin-bottom:1.25rem;">
+                  <div>
+                    <span style="font-size:.75rem;color:var(--color-text-muted);text-transform:uppercase;letter-spacing:.05em;">Household Group</span>
+                    <div id="household-group-id" style="font-weight:600;font-size:.95rem;margin-top:.1rem;"></div>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:.6rem;">
+                    <span id="household-my-role" class="badge badge-info"></span>
+                    <span class="badge badge-success" id="household-member-count"></span>
+                    <button id="household-delete-btn" onclick="deleteHousehold()"
+                      style="display:none;font-size:.78rem;padding:.25rem .6rem;border-radius:var(--radius);
+                             border:1px solid var(--color-error);color:var(--color-error);
+                             background:transparent;cursor:pointer;">
+                      🗑 Remove Group
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Shared Household Info -->
+                <h3 style="font-size:.9rem;font-weight:600;text-transform:uppercase;
+                           letter-spacing:.05em;color:var(--color-text-muted);margin-bottom:.75rem;">Shared Info</h3>
+                <div id="household-info-view" style="margin-bottom:1.25rem;"></div>
+                <div id="household-info-edit" style="display:none;margin-bottom:1.25rem;">
+                  <div class="form-group" style="margin-bottom:.75rem;">
+                    <textarea id="hinfo-shareddata" class="form-control" rows="3"
+                      placeholder="Enter any info you want all household members to see…"
+                      style="resize:vertical;"></textarea>
+                  </div>
+                  <div style="display:flex;gap:.5rem;">
+                    <button class="btn btn-primary btn-sm" onclick="saveHouseholdInfo()">Save</button>
+                    <button class="btn btn-ghost btn-sm" onclick="cancelHouseholdInfoEdit()">Cancel</button>
+                  </div>
+                  <div id="hinfo-result" style="margin-top:.5rem;"></div>
+                </div>
+
+                <!-- Members list -->
+                <h3 style="font-size:.9rem;font-weight:600;text-transform:uppercase;
+                           letter-spacing:.05em;color:var(--color-text-muted);margin-bottom:.75rem;">Members</h3>
+                <div id="household-members-list" style="margin-bottom:1.5rem;"></div>
+
+                <!-- Invite section — only visible when user can invite -->
+                <div id="household-invite-section" style="border-top:1px solid var(--color-border);padding-top:1.25rem;display:none;">
+                  <h3 style="font-size:.9rem;font-weight:600;text-transform:uppercase;
+                             letter-spacing:.05em;color:var(--color-text-muted);margin-bottom:.75rem;">Invite a Family Member</h3>
+                  <div style="display:flex;gap:.75rem;flex-wrap:wrap;align-items:flex-end;">
+                    <div class="form-group" style="flex:1;min-width:200px;margin-bottom:0;">
+                      <label class="form-label">Email Address</label>
+                      <input type="email" id="invite-email" class="form-control" placeholder="family@example.com">
+                    </div>
+                    <div class="form-group" style="width:160px;margin-bottom:0;">
+                      <label class="form-label">Role</label>
+                      <select id="invite-role" class="form-control">
+                        <option value="Spouse">Spouse / Partner</option>
+                        <option value="Child">Child</option>
+                        <option value="Parent">Parent</option>
+                        <option value="Sibling">Sibling</option>
+                        <option value="Other">Other</option>
+                      </select>
+                    </div>
+                    <button class="btn btn-primary" style="flex-shrink:0;margin-bottom:0;" onclick="sendHouseholdInvite()">
+                      Send Invitation
+                    </button>
+                  </div>
+                  <div id="invite-result" style="margin-top:.75rem;"></div>
+                </div>
+
+                <!-- Create additional household -->
+                <div style="border-top:1px solid var(--color-border);padding-top:1.25rem;margin-top:1.25rem;">
+                  <h3 style="font-size:.9rem;font-weight:600;text-transform:uppercase;
+                             letter-spacing:.05em;color:var(--color-text-muted);margin-bottom:.75rem;">Create Another Household</h3>
+                  <div id="create-another-form" style="display:flex;gap:.75rem;flex-wrap:wrap;align-items:flex-end;">
+                    <div class="form-group" style="flex:1;min-width:200px;margin-bottom:0;">
+                      <label class="form-label">Household Name</label>
+                      <input type="text" id="create-another-name" class="form-control" placeholder="e.g. The Smith Family">
+                    </div>
+                    <button class="btn btn-secondary" style="flex-shrink:0;margin-bottom:0;" onclick="createHousehold(true)">
+                      + Create New Household
+                    </button>
+                  </div>
+                </div>
+
+              </div><!-- /household-view -->
+            </div>
+          </div>
+        </div>
+
+      </div><!-- /panels -->
+    </div><!-- /sidebar-layout -->
+  </div><!-- /account-content -->
+</div><!-- /page-wrapper -->
+
+<footer>
+  <div class="footer-inner">
+    <span data-brand="name">Brand</span>
+    <span>SAP Customer Data Cloud Demo</span>
+    <a href="/">← Home</a>
+  </div>
+</footer>
+
+<script src="/js/app.js"></script>
+<script>
+/* ─── Page-specific auth handling ─────────────────────────── */
+window.onCdcAuthChange = function(isLoggedIn, userInfo) {
+  document.getElementById('not-logged-in').style.display    = isLoggedIn ? 'none' : 'block';
+  document.getElementById('account-content').style.display  = isLoggedIn ? 'block' : 'none';
+
+  if (isLoggedIn && userInfo) {
+    populateProfileUI(userInfo);
+    renderRawData(userInfo);
+  }
+};
+
+/* ─── Populate profile form & header ──────────────────────── */
+function populateProfileUI(user) {
+  const p = user.profile || {};
+  // Avatar initials
+  const initials = ((p.firstName||'')[0]||'') + ((p.lastName||'')[0]||'') || (p.email||'?')[0].toUpperCase();
+  document.getElementById('user-avatar').textContent      = initials.toUpperCase();
+  document.getElementById('user-display-name').textContent = [p.firstName, p.lastName].filter(Boolean).join(' ') || p.email || 'My Account';
+  const loginEmails = user.loginIDs?.emails || [];
+  const loginPhones = user.loginIDs?.phones || [];
+  const subtitle = loginEmails[0] || loginPhones[0] || user.emails?.verified?.[0] || '';
+  document.getElementById('user-email-display').textContent = subtitle;
+
+  // Profile form
+  document.getElementById('pf-firstName').value  = p.firstName  || '';
+  document.getElementById('pf-lastName').value   = p.lastName   || '';
+  document.getElementById('pf-nickname').value   = p.nickname   || '';
+  document.getElementById('pf-city').value       = p.city       || '';
+  document.getElementById('pf-state').value      = p.state      || '';
+  document.getElementById('pf-country').value    = p.country    || '';
+  document.getElementById('pf-birthYear').value  = p.birthYear  || '';
+
+  // ── Login Identifiers (read-only) ───────────────────────────────────────────
+  const loginIDs = user.loginIDs || {};
+  renderLoginIDs();
+
+  // ── Profile phones (editable) ─────────────────────────────────────────────
+  // Web SDK does not return serverOnly profile fields — fetch via REST.
+  loadProfilePhones();
+}
+
+async function loadProfilePhones() {
+  const uid = window.cdcApp.currentUser && window.cdcApp.currentUser.UID;
+  if (!uid) return;
+  const res = await cdcRestCall('accounts', 'getAccountInfo', {
+    UID: uid, include: 'profile', extraProfileFields: 'phones'
+  });
+  renderProfilePhones((res.profile && res.profile.phones) || []);
+}
+
+async function renderLoginIDs() {
+  const el = document.getElementById('login-ids-list');
+  if (!el) return;
+
+  el.innerHTML = '<div class="loading-overlay"><div class="spinner"></div></div>';
+
+  // The Web SDK getAccountInfo does not reliably return loginIDs in its callback.
+  // Use the server-side REST proxy which always returns the full loginIDs object.
+  const uid = window.cdcApp.currentUser && window.cdcApp.currentUser.UID;
+  if (!uid) { el.innerHTML = '<p class="text-muted">Not logged in.</p>'; return; }
+
+  const res = await cdcRestCall('accounts', 'getAccountInfo', {
+    UID:     uid,
+    include: 'loginIDs,emails'
+  });
+
+  if (res.errorCode !== 0) {
+    el.innerHTML = '<p class="text-muted">Could not load login identifiers.</p>';
+    return;
+  }
+
+  const loginIDs = res.loginIDs || {};
+  const emails   = res.emails   || {};
+  console.log('[CDC] renderLoginIDs — full loginIDs:', JSON.stringify(loginIDs, null, 2));
+  console.log('[CDC] renderLoginIDs — phoneNumber:', res.phoneNumber);
+  const rows     = [];
+
+  // loginIDs.emails = verified email login identifiers
+  (loginIDs.emails || []).forEach(e => {
+    rows.push({ icon: '📧', value: e, type: 'Email', verified: true });
+  });
+
+  // loginIDs.unverifiedEmails = email identifiers pending verification
+  (loginIDs.unverifiedEmails || []).forEach(e => {
+    rows.push({ icon: '📧', value: e, type: 'Email', verified: false });
+  });
+
+  // Phone login identifier — stored as top-level phoneNumber field, not inside loginIDs
+  if (res.phoneNumber) {
+    rows.push({ icon: '📱', value: res.phoneNumber, type: 'Phone', verified: true });
+  }
+  // Also check loginIDs.phones as fallback
+  (loginIDs.phones || []).forEach(ph => {
+    if (!res.phoneNumber || ph !== res.phoneNumber) {
+      rows.push({ icon: '📱', value: ph, type: 'Phone', verified: true });
+    }
+  });
+
+  if (!rows.length) {
+    el.innerHTML = '<p class="text-muted" style="font-size:.875rem;">No login identifiers found.</p>';
+    return;
+  }
+
+  el.innerHTML = rows.map(r => `
+    <div style="display:flex;align-items:center;gap:.75rem;padding:.6rem .75rem;
+                background:var(--color-bg);border:1px solid var(--color-border);
+                border-radius:var(--radius);margin-bottom:.4rem;">
+      <span style="font-size:1.1rem;flex-shrink:0;">${r.icon}</span>
+      <span style="flex:1;font-size:.9rem;color:var(--color-text-muted);font-family:monospace;">${escHtml(r.value)}</span>
+      <span class="badge ${r.verified ? 'badge-success' : 'badge-warning'}" style="flex-shrink:0;">
+        ${r.type} ID${r.verified ? '' : ' · Unverified'}
+      </span>
+
+    </div>`).join('');
+}
+
+// profilePhonesState — in-memory copy of profile.phones being edited
+let profilePhonesState = [];
+
+function renderProfilePhones(phones) {
+  profilePhonesState = phones.map(ph => ({ type: ph.type || 'mobile', number: ph.number || '' }));
+  _renderProfilePhonesList();
+}
+
+function _renderProfilePhonesList() {
+  const el = document.getElementById('profile-phones-list');
+  if (!el) return;
+
+  if (!profilePhonesState.length) {
+    el.innerHTML = '<p class="text-muted" style="font-size:.875rem;margin-bottom:.25rem;">No profile phone numbers added yet.</p>';
+    return;
+  }
+
+  el.innerHTML = profilePhonesState.map((ph, i) => `
+    <div style="display:flex;align-items:center;gap:.75rem;padding:.5rem .75rem;
+                border:1px solid var(--color-border);border-radius:var(--radius);margin-bottom:.4rem;">
+      <span style="font-size:1rem;flex-shrink:0;">📱</span>
+      <input type="tel" class="form-control" value="${escHtml(ph.number || '')}"
+             style="flex:1;max-width:260px;"
+             onchange="profilePhonesState[${i}].number = this.value.trim()">
+      <select class="form-control" style="width:130px;"
+              onchange="profilePhonesState[${i}].type = this.value">
+        ${['mobile','home','work','other'].map(t =>
+          `<option value="${t}" ${ph.type === t ? 'selected' : ''}>${t}</option>`
+        ).join('')}
+      </select>
+      <button class="btn btn-ghost btn-sm" style="color:var(--color-error);flex-shrink:0;"
+              onclick="removeProfilePhone(${i})">✕</button>
+    </div>`).join('');
+}
+
+/* ── Phone Login Identifier — OTP flow ─────────────────────────────────────── */
+
+let phoneOtpVToken = null;
+
+async function sendPhoneOtp() {
+  const phone = document.getElementById('phone-login-input').value.trim();
+  if (!phone) return;
+
+  const btn = document.getElementById('phone-send-btn');
+  const msg = document.getElementById('phone-step-1-msg');
+  btn.disabled = true;
+  btn.textContent = 'Sending…';
+  msg.textContent = '';
+
+  const r = await fetch('/api/phone/send-otp', {
+    method:  'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body:    JSON.stringify({ phoneNumber: phone })
+  });
+  const data = await r.json();
+
+  if (data.errorCode !== 0) {
+    msg.innerHTML = `<span style="color:var(--color-error);">❌ ${escHtml(data.errorDetails || data.errorMessage)}</span>`;
+    btn.disabled = false;
+    btn.textContent = 'Send Verification Code';
+    return;
+  }
+
+  phoneOtpVToken = data.vToken;
+  document.getElementById('phone-sent-to').textContent = phone;
+  document.getElementById('phone-step-1').style.display = 'none';
+  document.getElementById('phone-step-2').style.display = 'block';
+  document.getElementById('phone-otp-input').focus();
+}
+
+async function verifyPhoneOtp() {
+  const code = document.getElementById('phone-otp-input').value.trim();
+  if (!code || !phoneOtpVToken) return;
+
+  const btn = document.getElementById('phone-verify-btn');
+  const msg = document.getElementById('phone-step-2-msg');
+  btn.disabled = true;
+  btn.textContent = 'Verifying…';
+  msg.textContent = '';
+
+  const r = await fetch('/api/phone/verify-otp', {
+    method:  'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body:    JSON.stringify({ vToken: phoneOtpVToken, code, UID: window.cdcApp.currentUser?.UID })
+  });
+  const data = await r.json();
+
+  if (data.errorCode !== 0) {
+    msg.innerHTML = `<span style="color:var(--color-error);">❌ ${escHtml(data.errorDetails || data.errorMessage)}</span>`;
+    btn.disabled = false;
+    btn.textContent = 'Verify & Add';
+    return;
+  }
+
+  showToast('Phone number added as login identifier! ✅', 'success');
+  resetPhoneFlow();
+  // Refresh login IDs to show the new phone number
+  setTimeout(() => {
+    renderLoginIDs();
+    loadProfilePhones();
+  }, 800);
+}
+
+function resetPhoneFlow() {
+  phoneOtpVToken = null;
+  document.getElementById('phone-login-input').value = '';
+  document.getElementById('phone-otp-input').value  = '';
+  document.getElementById('phone-step-1-msg').textContent = '';
+  document.getElementById('phone-step-2-msg').textContent = '';
+  document.getElementById('phone-send-btn').disabled   = true;
+  document.getElementById('phone-send-btn').textContent = 'Send Verification Code';
+  document.getElementById('phone-verify-btn').disabled  = true;
+  document.getElementById('phone-step-1').style.display = '';
+  document.getElementById('phone-step-2').style.display = 'none';
+}
+
+function addProfilePhone() {
+  const input = document.getElementById('new-phone-input');
+  const val   = input.value.trim();
+  if (!val) { showToast('Enter a phone number first.', 'error'); return; }
+  profilePhonesState.push({ type: 'mobile', number: val });
+  input.value = '';
+  _renderProfilePhonesList();
+  saveProfilePhones();
+}
+
+function removeProfilePhone(idx) {
+  profilePhonesState.splice(idx, 1);
+  _renderProfilePhonesList();
+  saveProfilePhones();
+}
+
+async function saveProfilePhones() {
+  const uid = window.cdcApp.currentUser && window.cdcApp.currentUser.UID;
+  if (!uid) { showToast('Not logged in.', 'error'); return; }
+
+  // profile.phones.type and .value are serverOnly by default in the CDC schema,
+  // so this must go through the server-side proxy (userKey + secret), not the Web SDK.
+  const res = await cdcRestCall('accounts', 'setAccountInfo', {
+    UID:     uid,
+    profile: JSON.stringify({ phones: profilePhonesState })
+  });
+
+  console.log('[CDC] saveProfilePhones response:', JSON.stringify(res, null, 2));
+
+  if (res.errorCode === 0) {
+    showToast('Phone numbers saved.', 'success');
+    // Do NOT refresh from CDC after save — profile.phones is serverOnly so
+    // getAccountInfo won't return it, resetting profilePhonesState to [].
+    // profilePhonesState is already correct in memory; just re-render from it.
+    _renderProfilePhonesList();
+  } else {
+    const detail = res.validationErrors
+      ? ' — ' + res.validationErrors.map(e => e.fieldName + ': ' + e.message).join(', ')
+      : '';
+    showToast('Error ' + res.errorCode + ': ' + res.errorMessage + detail, 'error');
+  }
+}
+
+/* ─── Save profile via Web SDK ─────────────────────────────── */
+function saveProfile(e) {
+  e.preventDefault();
+  const btn = document.getElementById('profile-save-btn');
+  btn.disabled = true;
+  btn.textContent = 'Saving…';
+
+  // Build profile object with only non-empty valid Gigya profile fields.
+  // Gigya returns 400006 if you send unrecognised field names (e.g. "bio", "phones")
+  // or send undefined/null for fields that weren't touched.
+  const profile = {};
+  const set = (key, val) => { if (val !== '' && val !== undefined && val !== null) profile[key] = val; };
+
+  set('firstName', document.getElementById('pf-firstName').value.trim());
+  set('lastName',  document.getElementById('pf-lastName').value.trim());
+  set('nickname',  document.getElementById('pf-nickname').value.trim());
+  set('city',      document.getElementById('pf-city').value.trim());
+  set('state',     document.getElementById('pf-state').value.trim());
+  set('country',   document.getElementById('pf-country').value.trim());
+  const by = parseInt(document.getElementById('pf-birthYear').value);
+  if (!isNaN(by)) profile.birthYear = by;
+
+  console.log('[CDC] Sending profile:', JSON.stringify(profile, null, 2));
+  cdcSetAccount({ profile }, function(res) {
+    btn.disabled = false;
+    btn.textContent = 'Save Changes';
+    if (res) cdcGetAccount(data => { if(data) populateProfileUI(data); });
+  });
+}
+
+/* ─── FIDO / Passkeys ───────────────────────────────────────── */
+function loadFidoCredentials() {
+  document.getElementById('fido-loading').style.display = 'block';
+  document.getElementById('fido-empty').style.display   = 'none';
+  document.getElementById('fido-list').style.display    = 'none';
+
+  gigya.accounts.auth.fido.getCredentials({
+    callback: function(res) {
+      console.log('[CDC] fido.getCredentials:', JSON.stringify(res, null, 2));
+      document.getElementById('fido-loading').style.display = 'none';
+
+      if (res.errorCode !== 0) {
+        showToast(`Could not load FIDO devices: ${res.errorMessage}`, 'error');
+        document.getElementById('fido-empty').style.display = 'block';
+        return;
+      }
+
+      const creds = res.credentials || [];
+      if (!creds.length) {
+        document.getElementById('fido-empty').style.display = 'block';
+        return;
+      }
+
+      const listEl = document.getElementById('fido-list');
+      listEl.style.display = 'block';
+      listEl.innerHTML = creds.map(c => {
+        const name     = c.DeviceName || 'Unknown Device';
+        const platform = [c.Browser, c.Platform].filter(Boolean).join(' · ') || '—';
+        const location = [c.City, c.Country].filter(Boolean).join(', ') || '—';
+        // RegistrationDate is .NET ticks (100ns intervals since 0001-01-01)
+        // Subtract ticks to Unix epoch offset then convert to ms
+        const regDate = c.RegistrationDate
+          ? (() => { try {
+              const ms = Number((BigInt(c.RegistrationDate) - BigInt('621355968000000000')) / BigInt(10000));
+              return new Date(ms).toLocaleDateString(undefined, { dateStyle: 'medium' });
+            } catch(e) { return '—'; }
+          })()
+          : '—';
+        const icon = c.IsMobile ? '📱' : '💻';
+
+        return `<div style="display:flex;align-items:center;gap:.75rem;padding:.65rem .75rem;
+                            border:1px solid var(--color-border);border-radius:var(--radius);
+                            margin-bottom:.4rem;background:var(--color-surface,#fff);">
+          <span style="font-size:1.5rem;flex-shrink:0;">${icon}</span>
+          <div style="flex:1;min-width:0;">
+            <div style="font-weight:500;font-size:.9rem;">${escHtml(name)}</div>
+            <div style="font-size:.8rem;color:var(--color-text-muted);">${escHtml(platform)}</div>
+            <div style="font-size:.8rem;color:var(--color-text-muted);">
+              ${escHtml(location)} · Registered: ${escHtml(regDate)}
+            </div>
+          </div>
+          ${c.Id ? `<button class="btn btn-ghost btn-sm" style="color:var(--color-error);flex-shrink:0;"
+            onclick="fidoRemove('${escHtml(c.Id)}', '${escHtml(name)}')">Remove</button>` : ''}
+        </div>`;
+      }).join('');
+    }
+  });
+}
+
+function fidoRegister() {
+  const deviceName = navigator.userAgent.includes('Mobile') ? 'Mobile Device' : 'Desktop';
+  showToast('Follow your browser prompt to register the device…', 'info');
+
+  gigya.accounts.auth.fido.register({
+    deviceName: deviceName,
+    callback: function(res) {
+      console.log('[CDC] fido.register:', JSON.stringify(res, null, 2));
+      if (res.errorCode !== 0) {
+        const msg = res.errorCode === 400130
+          ? 'This device is already registered on your account.'
+          : `Registration failed: ${res.errorMessage || res.errorDetails || res.errorCode}`;
+        showToast(msg, 'error');
+        return;
+      }
+      showToast('Device registered successfully!', 'success');
+      loadFidoCredentials();
+    }
+  });
+}
+
+function fidoRemove(credentialId, deviceName) {
+  if (!confirm(`Remove "${deviceName}" from your account?`)) return;
+
+  gigya.accounts.auth.fido.removeCredential({
+    credentialId: credentialId,
+    callback: function(res) {
+      console.log('[CDC] fido.removeCredential:', JSON.stringify(res, null, 2));
+      if (res.errorCode !== 0) {
+        showToast(`Could not remove device: ${res.errorMessage}`, 'error');
+        return;
+      }
+      showToast('Device removed.', 'success');
+      loadFidoCredentials();
+    }
+  });
+}
+
+/* ─── Embedded Profile Update screen-set ───────────────────── */
+function openProfileScreenSet() {
+  const container = document.getElementById('profile-screensset-container');
+  const btn       = document.getElementById('profile-screensset-btn');
+  container.style.display = 'block';
+  btn.style.display       = 'none';
+  window.cdcShowProfileUpdate('profile-screensset-container');
+}
+
+/* ─── Change password via Web SDK ──────────────────────────── */
+function changePassword(e) {
+  e.preventDefault();
+  const np = document.getElementById('pw-new').value;
+  const cp = document.getElementById('pw-confirm').value;
+  if (np !== cp) { showToast('Passwords do not match.', 'error'); return; }
+  cdcSetAccount({
+    password:    document.getElementById('pw-current').value,
+    newPassword: np
+  }, function(res) {
+    if (res) document.getElementById('password-form').reset();
+  });
+}
+
+/* ─── Send password reset email via REST API ────────────────── */
+async function sendPasswordReset() {
+  const email = window.cdcApp.currentUser?.profile?.email
+    || window.cdcApp.currentUser?.emails?.verified?.[0]
+    || window.cdcApp.currentUser?.emails?.unverified?.[0];
+  if (!email) { showToast('No email address found.', 'error'); return; }
+
+  const res = await cdcRestCall('accounts', 'resetPassword', { loginID: email });
+  if (res.errorCode === 0) {
+    showToast(`Reset email sent to ${email}`, 'success');
+  } else {
+    showToast(`Error: ${res.errorMessage}`, 'error');
+  }
+}
+
+/* ─── Fetch account via REST proxy ─────────────────────────── */
+async function fetchAccountREST() {
+  const uid = window.cdcApp.currentUser?.UID;
+  if (!uid) { showToast('Not logged in.', 'error'); return; }
+
+  const res = await cdcRestCall('accounts', 'getAccountInfo', {
+    UID:               uid,
+    include:           'identities-active,identities-all,loginIDs,emails,profile,data,memberships,password,isLockedOut,lastLoginLocation,regSource,rba,subscriptions,preferences,groups,internal,customIdentifiers',
+    extraProfileFields:'languages,address,phones,education,educationLevel,honors,publications,patents,certifications,professionalHeadline,bio,industry,specialties,work,skills,religion,politicalView,interestedIn,relationshipStatus,hometown,favorites,followersCount,followingCount,username,name,locale,verified,timezone,likes,samlData'
+  });
+  document.getElementById('rest-result').style.display = 'block';
+  document.getElementById('rest-result-pre').textContent = JSON.stringify(res, null, 2);
+}
+
+/* ─── Render raw JSON ───────────────────────────────────────── */
+function renderRawData(user) {
+  const el = document.getElementById('raw-data-pre');
+  if (el && user) el.textContent = JSON.stringify(user, null, 2);
+}
+
+/* ─── Panel switcher ────────────────────────────────────────── */
+function switchPanel(id, btn) {
+  document.querySelectorAll('.section-panel').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.sidebar-link').forEach(el => el.classList.remove('active'));
+  document.getElementById(`panel-${id}`).classList.add('active');
+  if (btn) btn.classList.add('active');
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   HOUSEHOLD PANEL
+   ═══════════════════════════════════════════════════════════════ */
+
+const HOUSEHOLD_MODEL = 'household';
+let   householdState   = null;   // active group object
+let   allHouseholdGroups = [];   // all groups the user belongs to
+
+/* ── Load household when panel is opened ───────────────────────── */
+const _origSwitchPanel = switchPanel;
+switchPanel = function(id, btn) {
+  _origSwitchPanel(id, btn);
+  if (id === 'household') loadHousehold();
+  if (id === 'password')  loadFidoCredentials();
+};
+
+/* ── One-time setup (schema + siteConfig) ──────────────────────── */
+async function householdSetup() {
+  const btn = event.target;
+  btn.disabled = true; btn.textContent = 'Running…';
+  const el = document.getElementById('setup-result');
+
+  const res = await fetch('/api/household/setup', {
+    method:  'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body:    JSON.stringify({ baseUrl: window.location.origin })
+  });
+  const data = await res.json();
+
+  const schemaOk = data.schema?.errorCode === 0;
+  const cfgOk    = data.siteConfig?.errorCode === 0;
+
+  if (schemaOk && cfgOk) {
+    el.innerHTML = '<div class="alert alert-success"><span class="alert-icon">✅</span><div>Setup complete! You can now create your household.</div></div>';
+    setTimeout(() => {
+      document.getElementById('household-setup-card').style.display = 'none';
+      loadHousehold();
+    }, 1500);
+  } else {
+    el.innerHTML = `<div class="alert alert-warning"><span class="alert-icon">⚠️</span>
+      <div>Schema: ${schemaOk ? '✓' : '✗ ' + data.schema?.errorMessage}<br>
+           SiteConfig: ${cfgOk  ? '✓' : '✗ ' + data.siteConfig?.errorMessage}</div></div>`;
+    btn.disabled = false; btn.textContent = 'Retry Setup';
+  }
+}
+
+/* ── Load household groups for current user ─────────────────────── */
+async function loadHousehold() {
+  const uid = window.cdcApp.currentUser?.UID;
+  if (!uid) return;
+
+  showHouseholdState('loading');
+
+  const res = await cdcGroupsCall('getAllMemberGroups', { UID: uid });
+  console.log('[CDC] getAllMemberGroups (REST):', JSON.stringify(res, null, 2));
+
+  if (res.errorCode !== 0) {
+    console.warn('[household] getAllMemberGroups error:', res.errorCode, res.errorMessage);
+    document.getElementById('household-setup-card').style.display = 'block';
+    document.getElementById('household-main-card').style.display  = 'none';
+    showHouseholdState('empty');
+    return;
+  }
+
+  document.getElementById('household-setup-card').style.display = 'none';
+  document.getElementById('household-main-card').style.display  = 'block';
+
+  allHouseholdGroups = (res.results || []).filter(g => g.model === HOUSEHOLD_MODEL);
+
+  if (!allHouseholdGroups.length) {
+    showHouseholdState('empty');
+    householdState = null;
+    return;
+  }
+
+  // If user is in any group where they can invite, silently refresh setup
+  const ownerGroup = allHouseholdGroups.find(g => g.permissions?.includes('membersInvite'));
+  if (ownerGroup) {
+    fetch('/api/household/setup', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ baseUrl: window.location.origin })
+    }).then(r => r.json()).then(data => {
+      if (data.updateModel?.errorCode === 0) {
+        console.log('[household] setup refreshed — groupInviteConfig updated');
+      } else {
+        console.warn('[household] setup refresh — updateModel:', data.updateModel?.errorCode, data.updateModel?.errorMessage);
+      }
+    }).catch(e => console.warn('[household] setup refresh failed:', e));
+  }
+
+  // Render group selector tabs if multiple groups
+  renderGroupTabs(allHouseholdGroups);
+
+  // Activate first group by default
+  await selectGroup(allHouseholdGroups[0]);
+}
+
+/* ── Render group selector tabs ─────────────────────────────────── */
+function renderGroupTabs(groups) {
+  const selector = document.getElementById('household-group-selector');
+  const tabsEl   = document.getElementById('household-group-tabs');
+
+  if (groups.length <= 1) {
+    selector.style.display = 'none';
+    return;
+  }
+
+  selector.style.display = 'block';
+  tabsEl.innerHTML = groups.map((g, idx) => {
+    const role  = g.relationshipData?.role || 'Member';
+    const label = g.groupInfo?.name || g.groupId;
+    return `<button class="btn btn-sm group-tab-btn" id="tab-${g.groupId}"
+              onclick="selectGroup(allHouseholdGroups[${idx}])"
+              style="border:2px solid var(--color-border);background:var(--color-surface);
+                     border-radius:var(--radius);padding:.4rem .85rem;font-size:.85rem;cursor:pointer;">
+              <span style="font-weight:600;">${escHtml(label)}</span>
+              <span style="color:var(--color-text-muted);font-size:.75rem;margin-left:.35rem;">${escHtml(role)}</span>
+            </button>`;
+  }).join('');
+}
+
+/* ── Select and display a specific group ───────────────────────── */
+async function selectGroup(group) {
+  householdState = group;
+
+  // Highlight active tab
+  document.querySelectorAll('.group-tab-btn').forEach(btn => {
+    btn.style.borderColor = 'var(--color-border)';
+    btn.style.background  = 'var(--color-surface)';
+    btn.style.color       = '';
+  });
+  const activeTab = document.getElementById('tab-' + group.groupId);
+  if (activeTab) {
+    activeTab.style.borderColor = 'var(--color-primary)';
+    activeTab.style.background  = 'var(--color-primary)';
+    activeTab.style.color       = '#fff';
+  }
+
+  // Show group info
+  document.getElementById('household-group-id').innerHTML =
+    (group.groupInfo?.name ? `<span>${escHtml(group.groupInfo.name)}</span><br>` : '') +
+    `<span style="font-size:.78rem;font-weight:400;color:var(--color-text-muted);">${escHtml(group.groupId)}</span>`;
+
+  // Show the user's own role in this group
+  const myRole = group.relationshipData?.role || 'Member';
+  document.getElementById('household-my-role').textContent = `You: ${myRole}`;
+
+  // Show invite section only if user has invite permission in this group
+  const canInvite  = group.permissions?.includes('membersInvite');
+  const canDelete  = group.permissions?.includes('groupDelete');
+  document.getElementById('household-invite-section').style.display = canInvite ? 'block' : 'none';
+  document.getElementById('household-delete-btn').style.display     = canDelete ? 'inline-block' : 'none';
+
+  // Render shared group info (visible to all, editable only if groupWrite)
+  document.getElementById('household-info-edit').style.display = 'none';
+  document.getElementById('household-info-view').style.display = 'block';
+  renderHouseholdInfo(group);
+
+  showHouseholdState('view');
+
+  // Show a quick loading state in the members list while fetching
+  document.getElementById('household-members-list').innerHTML =
+    '<div style="text-align:center;padding:1.5rem;color:var(--color-text-muted);font-size:.875rem;">' +
+    '<div class="spinner" style="margin:0 auto .5rem;"></div>Loading members…</div>';
+
+  await loadHouseholdMembers(group.groupId);
+}
+
+/* ── Render shared household info ────────────────────────────────── */
+function renderHouseholdInfo(group) {
+  const sharedData = group.groupData?.sharedData || '';
+  const canWrite   = group.permissions?.includes('groupWrite');
+  const groupName  = group.groupInfo?.name || '';
+  const infoEl     = document.getElementById('household-info-view');
+
+  infoEl.innerHTML = `
+    <div style="padding:.75rem 1rem;border:1px solid var(--color-border);border-radius:var(--radius);
+                background:var(--color-bg);font-size:.9rem;white-space:pre-wrap;min-height:2.5rem;
+                color:${sharedData ? 'inherit' : 'var(--color-text-muted)'};">
+      ${sharedData ? escHtml(sharedData) : 'No shared info yet.'}
+    </div>
+    ${canWrite ? `<button class="btn btn-ghost btn-sm" style="margin-top:.5rem;"
+        onclick="openHouseholdInfoEdit()">✏️ Edit</button>` : ''}`;
+}
+
+function openHouseholdInfoEdit() {
+  document.getElementById('hinfo-shareddata').value = householdState.groupData?.sharedData || '';
+  document.getElementById('hinfo-result').innerHTML  = '';
+  document.getElementById('household-info-view').style.display = 'none';
+  document.getElementById('household-info-edit').style.display = 'block';
+}
+
+function cancelHouseholdInfoEdit() {
+  document.getElementById('household-info-edit').style.display = 'none';
+  document.getElementById('household-info-view').style.display = 'block';
+}
+
+async function saveHouseholdInfo() {
+  const btn = document.querySelector('#household-info-edit .btn-primary');
+  btn.disabled = true; btn.textContent = 'Saving…';
+
+  const sharedData = document.getElementById('hinfo-shareddata').value.trim();
+
+  const res = await cdcGroupsCall('setGroupInfo', {
+    model:     HOUSEHOLD_MODEL,
+    groupId:   householdState.groupId,
+    groupData: JSON.stringify({ sharedData }),
+  });
+  console.log('[CDC] setGroupInfo:', JSON.stringify(res, null, 2));
+
+  if (res.errorCode !== 0) {
+    document.getElementById('hinfo-result').innerHTML =
+      `<div class="alert alert-error" style="padding:.4rem .75rem;font-size:.85rem;">
+        Error ${res.errorCode}: ${escHtml(res.errorMessage)}</div>`;
+    btn.disabled = false; btn.textContent = 'Save';
+    return;
+  }
+
+  // Update local state so view reflects change immediately
+  if (!householdState.groupData) householdState.groupData = {};
+  householdState.groupData.sharedData = sharedData;
+
+  cancelHouseholdInfoEdit();
+  renderHouseholdInfo(householdState);
+  showToast('Shared info saved!', 'success');
+  btn.disabled = false; btn.textContent = 'Save';
+}
+
+/* ── Load and render members ────────────────────────────────────── */
+async function loadHouseholdMembers(groupId) {
+  const res = await cdcGroupsCall('searchGroupMembers', {
+    model:   HOUSEHOLD_MODEL,
+    groupId: groupId,
+    limit:   50
+  });
+  console.log('[CDC] searchGroupMembers:', JSON.stringify(res, null, 2));
+
+  const members = res.results || [];
+  document.getElementById('household-member-count').textContent =
+    `${members.length} member${members.length !== 1 ? 's' : ''}`;
+
+  const el = document.getElementById('household-members-list');
+  if (!members.length) {
+    el.innerHTML = '<p class="text-muted" style="font-size:.875rem;">No members yet. Invite your first family member below.</p>';
+    return;
+  }
+
+  const myUID = window.cdcApp.currentUser?.UID;
+  el.innerHTML = members.map(m => {
+    const name  = [m.profile?.firstName, m.profile?.lastName].filter(Boolean).join(' ') || '—';
+    const email = m.profile?.email || '';
+    const role  = m.relationshipData?.role || '—';
+    const isMe  = m.UID === myUID;
+    const canRemove = householdState?.permissions?.includes('membersRemove') && !isMe;
+
+    return `<div style="display:flex;align-items:center;gap:.75rem;padding:.65rem .75rem;
+                        border:1px solid var(--color-border);border-radius:var(--radius);
+                        margin-bottom:.4rem;background:var(--color-surface,#fff);">
+      <div class="avatar" style="width:36px;height:36px;font-size:.85rem;flex-shrink:0;">
+        ${escHtml((name[0]||email[0]||'?').toUpperCase())}
+      </div>
+      <div style="flex:1;min-width:0;">
+        <div style="font-weight:500;font-size:.9rem;">${escHtml(name)}${isMe ? ' <span style="color:var(--color-text-muted);font-weight:400;">(you)</span>' : ''}</div>
+        <div style="font-size:.8rem;color:var(--color-text-muted);">${escHtml(email)}</div>
+      </div>
+      <span class="badge badge-info" style="flex-shrink:0;">${escHtml(role)}</span>
+      ${canRemove ? `<button class="btn btn-ghost btn-sm" style="color:var(--color-error);flex-shrink:0;"
+        onclick="removeHouseholdMember('${escHtml(m.UID)}', '${escHtml(name)}')">Remove</button>` : ''}
+    </div>`;
+  }).join('');
+}
+
+/* ── Create household ───────────────────────────────────────────── */
+async function createHousehold(fromView = false) {
+  const btn      = event.target;
+  const inputId  = fromView ? 'create-another-name' : 'create-household-name';
+  const name     = document.getElementById(inputId).value.trim();
+  if (!name) {
+    showToast('Please enter a household name.', 'error');
+    return;
+  }
+
+  btn.disabled = true; btn.textContent = 'Creating…';
+
+  const uid     = window.cdcApp.currentUser?.UID;
+  // Use timestamp suffix to allow multiple groups per user
+  const groupId = `household-${uid.substring(0, 12)}-${Date.now().toString(36)}`;
+
+  // 0. Ensure schema is set up (idempotent — safe to call every time)
+  btn.textContent = 'Setting up schema…';
+  const setupRes = await fetch('/api/household/setup', {
+    method:  'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body:    JSON.stringify({ baseUrl: window.location.origin })
+  });
+  const setupData = await setupRes.json();
+  console.log('[household] auto-setup:', JSON.stringify(setupData));
+  if (setupData.schema?.errorCode !== 0) {
+    showToast(`Setup failed: ${setupData.schema?.errorMessage}. Check CDC Console — model "household" with selfProvisioning:true must exist first.`, 'error');
+    btn.disabled = false; btn.textContent = fromView ? '+ Create New Household' : 'Create My Household';
+    return;
+  }
+  if (setupData.updateModel?.errorCode !== 0) {
+    const isPermission = setupData.updateModel?.errorCode === 403007;
+    console.warn('[household] updateModel failed:', setupData.updateModel?.errorCode, setupData.updateModel?.errorMessage);
+    if (isPermission) {
+      showToast('⚠️ App key missing Groups permissions — invitations will not work. Go to CDC Console → Applications → [app key] → Permissions → enable Groups.', 'error');
+    } else {
+      showToast(`⚠️ Invitation email config failed: ${setupData.updateModel?.errorMessage}`, 'error');
+    }
+    // Don't return — group creation and member display still work fine
+  }
+  // siteConfig may fail on localhost — non-fatal
+  if (setupData.siteConfig?.errorCode !== 0) {
+    console.warn('[household] setSiteConfig failed (likely localhost URL — expected in dev):', setupData.siteConfig?.errorMessage);
+  }
+
+  // 1. Create the group — if it already exists from a previous attempt, that's fine, just proceed
+  btn.textContent = 'Creating…';
+  const createRes = await cdcGroupsCall('registerGroup', {
+    model:     HOUSEHOLD_MODEL,
+    groupId:   groupId,
+    groupData: JSON.stringify({})
+  });
+  console.log('[CDC] registerGroup:', JSON.stringify(createRes, null, 2));
+
+  const alreadyExists = createRes.errorCode === 400006 &&
+                        createRes.errorDetails?.toLowerCase().includes('already exist');
+  if (createRes.errorCode !== 0 && !alreadyExists) {
+    showToast(`Error creating household: ${createRes.errorMessage}`, 'error');
+    btn.disabled = false; btn.textContent = fromView ? '+ Create New Household' : 'Create My Household';
+    return;
+  }
+  if (alreadyExists) {
+    console.log('[household] group already exists — skipping create, proceeding to assign');
+  }
+
+  // 2. Set the household name via setGroupInfo
+  const nameRes = await cdcGroupsCall('setGroupInfo', {
+    model:   HOUSEHOLD_MODEL,
+    groupId: groupId,
+    name:    name,
+  });
+  console.log('[CDC] setGroupInfo (name):', JSON.stringify(nameRes, null, 2));
+  if (nameRes.errorCode !== 0) {
+    console.warn('[household] setGroupInfo failed:', nameRes.errorMessage);
+    // Non-fatal — group still created, name just won't be set
+  }
+
+  // 3. Assign creator as admin member with full permissions + Head of Household role
+  const assignRes = await cdcGroupsCall('assignGroupMember', {
+    model:            HOUSEHOLD_MODEL,
+    groupId:          groupId,
+    UID:              uid,
+    permissions:      'groupRead,groupWrite,groupDelete,relationshipRead,relationshipWrite,membersInvite,membersRemove,setPermissions',
+    relationshipData: JSON.stringify({ role: 'Head of Household' })
+  });
+  console.log('[CDC] assignGroupMember:', JSON.stringify(assignRes, null, 2));
+
+  const alreadyMember = assignRes.errorCode === 400006 &&
+                         assignRes.errorDetails?.toLowerCase().includes('already a part');
+  if (assignRes.errorCode !== 0 && !alreadyMember) {
+    showToast(`Household created but could not assign admin role: ${assignRes.errorMessage}`, 'error');
+  } else {
+    showToast('Household created!', 'success');
+  }
+
+  btn.disabled = false;
+  btn.textContent = fromView ? '+ Create New Household' : 'Create My Household';
+  document.getElementById(fromView ? 'create-another-name' : 'create-household-name').value = '';
+  await loadHousehold();
+}
+
+/* ── Send invitation ────────────────────────────────────────────── */
+async function sendHouseholdInvite() {
+  const email = document.getElementById('invite-email').value.trim();
+  const role  = document.getElementById('invite-role').value;
+  if (!email) { showToast('Enter an email address.', 'error'); return; }
+
+  const btn = event.target;
+  btn.disabled = true; btn.textContent = 'Sending…';
+
+  // Always run setup before sending — ensures groupInviteConfig (landing page +
+  // email template) is current on the model. Without this, invitation.send fails
+  // with "LandingPage parameter is mandatory" if the model config was ever reset.
+  const baseUrl    = window.location.origin;
+  const setupData  = await fetch('/api/household/setup', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ baseUrl })
+  }).then(r => r.json());
+
+  console.log('[household] pre-invite setup:', JSON.stringify(setupData, null, 2));
+
+  if (setupData.updateModel?.errorCode !== 0) {
+    const el = document.getElementById('invite-result');
+    el.innerHTML = `<div class="alert alert-warning" style="padding:.65rem 1rem;margin-top:.5rem;">
+      <span class="alert-icon">⚠️</span>
+      <div style="font-size:.85rem;">Could not configure invitation settings (${escHtml(setupData.updateModel?.errorMessage || 'unknown error')}).
+      Check that the Application Key has Groups permissions in CDC Console.</div>
+    </div>`;
+    btn.disabled = false; btn.textContent = 'Send Invitation';
+    return;
+  }
+
+  const inviter    = window.cdcApp.currentUser?.profile || {};
+  const groupId    = householdState?.groupId;
+
+  const res = await cdcGroupsCall('invitation/send', {
+    model:        HOUSEHOLD_MODEL,
+    groupId:      groupId,
+    type:         'emailLink',
+    channel:      email,
+    permissions:  'groupRead,relationshipRead',
+    memberInfo:   JSON.stringify({ firstName: '', lastName: '' }),
+    adminInfo:    JSON.stringify({
+      firstName: inviter.firstName || '',
+      lastName:  inviter.lastName  || ''
+    }),
+    relationship: JSON.stringify({ role: role }),
+    language:     'en'
+  });
+  console.log('[CDC] invitation.send:', JSON.stringify(res, null, 2));
+
+  const el = document.getElementById('invite-result');
+  if (res.errorCode === 0) {
+    showToast(`Invitation sent to ${email}!`, 'success');
+    document.getElementById('invite-email').value = '';
+    el.innerHTML = `<div class="alert alert-success" style="padding:.65rem 1rem;margin-top:.5rem;">
+      <span class="alert-icon">✅</span>
+      <div style="font-size:.85rem;">Invitation sent to <strong>${escHtml(email)}</strong> as <strong>${escHtml(role)}</strong>.
+      They'll receive an email with a link to join your household.</div>
+    </div>`;
+    setTimeout(() => el.innerHTML = '', 6000);
+  } else {
+    const details = res.errorDetails || '';
+    let friendlyMsg = '';
+    if (details.toLowerCase().includes('already a part')) {
+      friendlyMsg = `${email} is already a member of this household.`;
+    } else if (details.toLowerCase().includes('not found') || res.errorCode === 404000) {
+      friendlyMsg = `No account found for ${email}. They need to register first.`;
+    } else if (details.toLowerCase().includes('pending') || details.toLowerCase().includes('invitation')) {
+      friendlyMsg = `An invitation has already been sent to ${email} and is still pending.`;
+    } else {
+      friendlyMsg = res.errorDetails || res.errorMessage || `Error ${res.errorCode}`;
+    }
+    el.innerHTML = `<div class="alert alert-warning" style="padding:.65rem 1rem;margin-top:.5rem;">
+      <span class="alert-icon">⚠️</span>
+      <div style="font-size:.85rem;">${escHtml(friendlyMsg)}</div>
+    </div>`;
+  }
+
+  btn.disabled = false; btn.textContent = 'Send Invitation';
+}
+
+/* ── Remove member ──────────────────────────────────────────────── */
+async function removeHouseholdMember(memberUID, name) {
+  if (!confirm(`Remove ${name} from your household?`)) return;
+
+  const res = await cdcGroupsCall('removeMember', {
+    model:   HOUSEHOLD_MODEL,
+    groupId: householdState?.groupId,
+    UID:     memberUID
+  });
+  console.log('[CDC] removeMember:', JSON.stringify(res, null, 2));
+
+  if (res.errorCode === 0) {
+    showToast(`${name} removed from household.`, 'success');
+    await loadHouseholdMembers(householdState.groupId);
+  } else {
+    showToast(`Error: ${res.errorMessage}`, 'error');
+  }
+}
+
+async function deleteHousehold() {
+  const groupName = householdState?.groupInfo?.name || householdState?.groupId;
+  if (!confirm(`Permanently delete "${groupName}"? This cannot be undone and will remove all members.`)) return;
+
+  const res = await cdcGroupsCall('deleteGroup', {
+    model:   HOUSEHOLD_MODEL,
+    groupId: householdState.groupId
+  });
+  console.log('[CDC] deleteGroup:', JSON.stringify(res, null, 2));
+
+  if (res.errorCode !== 0) {
+    showToast(`Error: ${res.errorMessage || res.errorDetails}`, 'error');
+    return;
+  }
+
+  showToast(`"${groupName}" has been deleted.`, 'success');
+  await loadHousehold();
+}
+
+/* ── UI state helper ────────────────────────────────────────────── */
+function showHouseholdState(state) {
+  document.getElementById('household-loading').style.display = state === 'loading' ? 'block' : 'none';
+  document.getElementById('household-empty').style.display   = state === 'empty'   ? 'block' : 'none';
+  document.getElementById('household-view').style.display    = state === 'view'    ? 'block' : 'none';
+}
+
+</script>
+</body>
+</html>

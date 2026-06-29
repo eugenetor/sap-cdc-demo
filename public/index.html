@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CDC Demo</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════ NAVBAR ══════════════════════════ -->
+<nav class="navbar">
+  <div class="navbar-inner">
+    <a href="/" class="navbar-brand" data-brand="logo">BRAND</a>
+    <div class="navbar-links" id="brand-nav-links"></div>
+    <div id="nav-auth-buttons">
+      <div class="spinner"></div>
+    </div>
+  </div>
+</nav>
+
+<!-- ═══════════════════════════════════════ HERO ════════════════════════════ -->
+<section class="hero">
+  <div class="container">
+    <div class="hero-badge">🔐 Powered by SAP Customer Data Cloud</div>
+    <h1 data-brand="hero-title">Welcome</h1>
+    <p data-brand="hero-subtitle">Create your free account to get started.</p>
+    <div class="hero-actions">
+      <!-- Logged out -->
+      <button class="btn btn-primary btn-lg" onclick="cdcShowRegister()" data-auth="logged-out">
+        Create Free Account
+      </button>
+      <button class="btn btn-outline btn-lg" onclick="cdcShowLogin()" data-auth="logged-out">
+        Sign In
+      </button>
+      <a href="/subscribe" class="btn btn-outline btn-lg" data-auth="logged-out"
+         style="border-color:rgba(255,255,255,.5);">
+        📬 Subscribe to Newsletter
+      </a>
+      <!-- Logged in -->
+      <a href="/account" class="btn btn-primary btn-lg" data-auth="logged-in" style="display:none;">
+        Go to My Account
+      </a>
+      <a href="/consent" class="btn btn-outline btn-lg" data-auth="logged-in" style="display:none;">
+        Privacy &amp; Preferences
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════ DEMO CAPABILITIES ═══════════════ -->
+<section style="background:var(--color-surface);border-top:1px solid var(--color-border);border-bottom:1px solid var(--color-border);">
+  <div class="container">
+    <div class="text-center mb-3">
+      <h2 class="section-title">What This Demo Covers</h2>
+      <p class="section-sub" style="margin:0 auto;">
+        A complete SAP CDC integration covering CIAM, Consent Management, Preference Center, and Group Management.
+      </p>
+    </div>
+    <div class="grid-4 gap-3">
+
+      <div class="card">
+        <div class="card-body">
+          <div style="font-size:2rem;margin-bottom:.75rem;">🔑</div>
+          <h3 style="font-weight:700;margin-bottom:.5rem;">CIAM &amp; Authentication</h3>
+          <ul style="font-size:.875rem;color:var(--color-text-muted);padding-left:1.2rem;display:flex;flex-direction:column;gap:.3rem;">
+            <li>Identifier First screen-set (One Account)</li>
+            <li>Login / logout via Web SDK</li>
+            <li>Social login (Google, Facebook)</li>
+            <li>Session management</li>
+            <li>Password reset flow</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-body">
+          <div style="font-size:2rem;margin-bottom:.75rem;">📬</div>
+          <h3 style="font-weight:700;margin-bottom:.5rem;">Newsletter Subscription</h3>
+          <ul style="font-size:.875rem;color:var(--color-text-muted);padding-left:1.2rem;display:flex;flex-direction:column;gap:.3rem;">
+            <li>Guest Interaction screen (One Account)</li>
+            <li>Email or phone number identifier</li>
+            <li>Communication Topics (email / SMS channels)</li>
+            <li>Lite account creation (no password)</li>
+            <li>Automated welcome + preferences center email</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-body">
+          <div style="font-size:2rem;margin-bottom:.75rem;">🛡️</div>
+          <h3 style="font-weight:700;margin-bottom:.5rem;">Consent &amp; Preferences</h3>
+          <ul style="font-size:.875rem;color:var(--color-text-muted);padding-left:1.2rem;display:flex;flex-direction:column;gap:.3rem;">
+            <li>Consent statements display</li>
+            <li>Grant / revoke consents</li>
+            <li>Communication preferences</li>
+            <li>Consent Vault history</li>
+            <li>GDPR-compliant flows</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-body">
+          <div style="font-size:2rem;margin-bottom:.75rem;">🏠</div>
+          <h3 style="font-weight:700;margin-bottom:.5rem;">Group Management</h3>
+          <ul style="font-size:.875rem;color:var(--color-text-muted);padding-left:1.2rem;display:flex;flex-direction:column;gap:.3rem;">
+            <li>Self-provisioned group creation</li>
+            <li>Member invitation by email with role assignment</li>
+            <li>CDC-sent invitation email with secure token</li>
+            <li>Accept invitation as new or existing user</li>
+            <li>Multi-group membership with dynamic group switcher</li>
+          </ul>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════ FEATURES ════════════════════════ -->
+<section>
+  <div class="container">
+    <div id="features-grid" class="grid-4"></div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════ SUBSCRIBE BANNER ════════════════ -->
+<section data-auth="logged-out" style="background:linear-gradient(135deg,var(--color-accent),var(--color-primary));color:#fff;padding:3rem 0;">
+  <div class="container" style="text-align:center;">
+    <div style="font-size:2.5rem;margin-bottom:.75rem;">📬</div>
+    <h2 style="font-size:1.5rem;font-weight:800;margin-bottom:.5rem;">Not ready to register?</h2>
+    <p style="color:rgba(255,255,255,.8);margin-bottom:1.5rem;max-width:480px;margin-left:auto;margin-right:auto;">
+      Subscribe to our newsletter with just your name and email (or phone).
+      No password required — you can always upgrade to a full account later.
+    </p>
+    <a href="/subscribe" class="btn btn-primary btn-lg">Subscribe Now →</a>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════ LOGGED IN SECTION ═══════════════ -->
+<section data-auth="logged-in" style="display:none;">
+  <div class="container">
+    <div class="alert alert-success">
+      <span class="alert-icon">✅</span>
+      <div>
+        <strong>You are signed in!</strong>
+        Use the navigation above to manage your profile, consents, and preferences.
+      </div>
+    </div>
+    <div class="grid-3 mt-4">
+      <a href="/account" class="card" style="text-decoration:none;color:inherit;display:block;">
+        <div class="card-body" style="text-align:center;padding:2.5rem;">
+          <div style="font-size:3rem;margin-bottom:1rem;">👤</div>
+          <h3 style="font-weight:700;font-size:1.1rem;margin-bottom:.5rem;">My Account</h3>
+          <p style="font-size:.875rem;color:var(--color-text-muted);">View and edit your personal profile, email, and password.</p>
+        </div>
+      </a>
+      <a href="/consent" class="card" style="text-decoration:none;color:inherit;display:block;">
+        <div class="card-body" style="text-align:center;padding:2.5rem;">
+          <div style="font-size:3rem;margin-bottom:1rem;">🛡️</div>
+          <h3 style="font-weight:700;font-size:1.1rem;margin-bottom:.5rem;">Privacy &amp; Preferences</h3>
+          <p style="font-size:.875rem;color:var(--color-text-muted);">Manage your consents and communication preferences.</p>
+        </div>
+      </a>
+      <a href="/account#household" class="card" style="text-decoration:none;color:inherit;display:block;">
+        <div class="card-body" style="text-align:center;padding:2.5rem;">
+          <div style="font-size:3rem;margin-bottom:1rem;">🏠</div>
+          <h3 style="font-weight:700;font-size:1.1rem;margin-bottom:.5rem;">My Household</h3>
+          <p style="font-size:.875rem;color:var(--color-text-muted);">Create or manage your groups and invite members.</p>
+        </div>
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════ FOOTER ══════════════════════════ -->
+<footer>
+  <div class="footer-inner">
+    <span data-brand="name">Brand</span>
+    <span>Powered by <strong>SAP Customer Data Cloud</strong></span>
+    <div style="display:flex;gap:1.5rem;">
+      <a href="#terms">Terms</a>
+      <a href="#privacy">Privacy</a>
+      <a href="/consent">Cookie Settings</a>
+      <a href="/subscribe">Subscribe</a>
+    </div>
+  </div>
+</footer>
+
+<script src="/js/app.js"></script>
+</body>
+</html>

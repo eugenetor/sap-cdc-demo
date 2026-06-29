@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Preferences Center – CDC Demo</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+<!-- ══════════════════════════════════════ NAVBAR ═══════════════════════════ -->
+<nav class="navbar">
+  <div class="navbar-inner">
+    <a href="/" class="navbar-brand" data-brand="logo">BRAND</a>
+  </div>
+</nav>
+
+<!-- ══════════════════════════════════════ MAIN ═════════════════════════════ -->
+<div class="page-wrapper">
+  <div class="container" style="max-width:680px;padding:2.5rem 1rem;">
+
+    <!-- Loading state -->
+    <div id="pref-loading" style="text-align:center;padding:4rem 0;">
+      <div class="spinner"></div>
+      <p style="margin-top:1rem;color:var(--color-text-muted);font-size:.9rem;">
+        Verifying your link…
+      </p>
+    </div>
+
+    <!-- Error state -->
+    <div id="pref-error" style="display:none;">
+      <div class="alert alert-error">
+        <span class="alert-icon">❌</span>
+        <div>
+          <strong>This link is invalid or has expired.</strong>
+          <p style="margin:.4rem 0 0;font-size:.875rem;" id="pref-error-msg"></p>
+        </div>
+      </div>
+      <p style="margin-top:1.5rem;font-size:.9rem;color:var(--color-text-muted);">
+        You can request a new preferences link by subscribing again on the
+        <a href="/subscribe">newsletter page</a>.
+      </p>
+    </div>
+
+    <!-- Screen-set container — CDC renders into this div -->
+    <div id="pref-screensset-container" style="display:none;"></div>
+
+    <!-- ── Saved confirmation panel ───────────────────────────────────────── -->
+    <div id="pref-saved" style="display:none;">
+      <div class="card" style="padding:2.5rem;">
+
+        <div style="text-align:center;margin-bottom:1.5rem;">
+          <div style="font-size:3rem;margin-bottom:.75rem;">✅</div>
+          <h2 style="font-weight:800;font-size:1.4rem;margin-bottom:.5rem;">
+            Preferences saved!
+          </h2>
+          <p style="color:var(--color-text-muted);font-size:.95rem;">
+            Your communication preferences have been updated successfully.
+          </p>
+        </div>
+
+        <!-- What already exists -->
+        <div style="background:var(--color-surface);border:1px solid var(--color-border);border-radius:.75rem;padding:1.5rem;margin-bottom:1.25rem;">
+          <p style="font-weight:700;margin-bottom:.75rem;font-size:.95rem;">
+            🙌 You already have an account with us
+          </p>
+          <p style="font-size:.875rem;color:var(--color-text-muted);margin-bottom:.75rem;">
+            When you subscribed to our newsletter, we created a lite account for you automatically.
+            This means your preferences, consents, and subscription are already stored securely in our system.
+          </p>
+          <p style="font-size:.875rem;color:var(--color-text-muted);">
+            If you choose to upgrade to a full account, <strong>none of that will be lost</strong> —
+            your preferences and subscription history will carry over seamlessly.
+          </p>
+        </div>
+
+        <!-- What a full account adds -->
+        <div style="background:var(--color-surface);border:1px solid var(--color-border);border-radius:.75rem;padding:1.5rem;margin-bottom:2rem;">
+          <p style="font-weight:700;margin-bottom:.75rem;font-size:.95rem;">
+            🔓 Unlock more with a full account
+          </p>
+          <ul style="list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:.75rem;font-size:.875rem;color:var(--color-text-muted);">
+            <li>🛒 <strong>Save your cart</strong> and pick up where you left off</li>
+            <li>📦 <strong>Track orders</strong> and manage returns easily</li>
+            <li>🏠 <strong>Create a household</strong> and share benefits with family</li>
+            <li>🔐 <strong>Secure your account</strong> with a password or passkey</li>
+            <li>⚙️ <strong>Full control</strong> over your profile and privacy settings</li>
+          </ul>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:.75rem;">
+          <button class="btn btn-primary btn-lg" onclick="goRegister()" style="width:100%;">
+            Create Account
+          </button>
+          <button class="btn btn-outline btn-lg" onclick="window.location.href='/'" style="width:100%;border:2px solid var(--color-border);color:var(--color-text);">
+            Maybe Later
+          </button>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<footer>
+  <div class="footer-inner">
+    <span data-brand="name">Brand</span>
+    <span>SAP Customer Data Cloud Demo</span>
+    <a href="/">← Home</a>
+  </div>
+</footer>
+
+<script>
+/* ─────────────────────────────────────────────────────────────────────────────
+ * Preferences Center — Lite user flow
+ *
+ * Per SAP CDC docs (One Account — Preferences Center):
+ *   1. preferencesCenterInit() and onGigyaServiceReady() MUST be defined
+ *      before gigya.js is loaded.
+ *   2. gigya.session.authorize() validates the token in the URL and creates
+ *      a session for the lite user — no password needed.
+ *   3. On success, showScreenSet() renders Default-Communications /
+ *      gigya-preferences-screen into our container div.
+ * ───────────────────────────────────────────────────────────────────────────*/
+
+let preferencesCenterInit = function () {
+  gigya.session.authorize({
+    callback: function (res) {
+      console.log('[CDC] session.authorize:', JSON.stringify(res, null, 2));
+
+      document.getElementById('pref-loading').style.display = 'none';
+
+      if (res.errorCode !== 0) {
+        document.getElementById('pref-error').style.display    = 'block';
+        document.getElementById('pref-error-msg').textContent  =
+          res.errorMessage || res.errorDetails || `Error ${res.errorCode}`;
+        return;
+      }
+
+      // Session established — render the preferences screen-set
+      document.getElementById('pref-screensset-container').style.display = 'block';
+
+      gigya.accounts.showScreenSet({
+        screenSet:   'Default-Communications',
+        startScreen: 'gigya-preferences-screen',
+        containerID: 'pref-screensset-container',
+
+        onHide: function(event) {
+          if (!event.isFlowFinalized) return;
+
+          // Check if this is a full or lite account before destroying the session
+          gigya.accounts.getAccountInfo({
+            callback: function(res) {
+              var isFullAccount = res.errorCode === 0 && res.isRegistered === true;
+              console.log('[pref-center] isRegistered:', isFullAccount);
+
+              if (isFullAccount) {
+                // Full account — session is valid, go home as logged-in user
+                // Do NOT logout first or they'll arrive unauthenticated
+                window.location.href = '/';
+              } else {
+                // Lite account — destroy the token session then show upsell panel
+                gigya.accounts.logout({
+                  callback: function() {
+                    console.log('[pref-center] session destroyed after preferences saved');
+                    document.getElementById('pref-screensset-container').style.display = 'none';
+                    document.getElementById('pref-saved').style.display = 'block';
+                  }
+                });
+              }
+            }
+          });
+        }
+      });
+    }
+  });
+};
+
+// Must be defined before gigya.js loads — this IS the onGigyaServiceReady handler
+// for this page. We don't load app.js here to avoid its onGigyaServiceReady
+// overwriting ours.
+let onGigyaServiceReady = function () {
+  console.log('✓ Gigya SDK ready (preferences-center)');
+  preferencesCenterInit();
+};
+
+// ── Register CTA — launches the IdentifierFirst screen-set ──────────────────
+function goRegister() {
+  if (!window.gigya) { window.location.href = '/'; return; }
+
+  // Listen for the global login event — fires reliably after registration completes
+  gigya.accounts.addEventHandlers({
+    onLogin: function() {
+      window.location.href = '/';
+    }
+  });
+
+  gigya.accounts.showScreenSet({
+    screenSet: 'Default-IdentifierFirst'
+  });
+}
+
+(async function () {
+  try {
+    const res    = await fetch('/api/config');
+    const config = await res.json();
+
+    // Apply brand name
+    if (config.brand?.name) {
+      document.querySelectorAll('[data-brand="name"]')
+        .forEach(el => el.textContent = config.brand.name);
+      document.querySelectorAll('[data-brand="logo"]')
+        .forEach(el => el.textContent = config.brand.name);
+    }
+
+    if (!config.sdkUrl || config.sdkUrl.includes('YOUR_CDC')) {
+      document.getElementById('pref-loading').style.display = 'none';
+      document.getElementById('pref-error').style.display   = 'block';
+      document.getElementById('pref-error-msg').textContent =
+        'CDC API key not configured. Check server config.';
+      return;
+    }
+
+    // Inject gigya.js — onGigyaServiceReady defined above will fire when ready
+    const script  = document.createElement('script');
+    script.src    = config.sdkUrl;
+    script.async  = false; // must be synchronous so onGigyaServiceReady fires correctly
+    document.head.appendChild(script);
+
+  } catch (err) {
+    console.error('Config fetch failed:', err);
+    document.getElementById('pref-loading').style.display = 'none';
+    document.getElementById('pref-error').style.display   = 'block';
+    document.getElementById('pref-error-msg').textContent = 'Could not load configuration.';
+  }
+})();
+</script>
+
+</body>
+</html>
